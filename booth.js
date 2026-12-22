@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id), wait = ms => new Promise(r => setTimeout(r, ms));
-const cfg = { secs: '3', mirror: true, sound: true, design: '', twins: {}, room: '', source: 'phone', event: '', host: '', key: '', auto: true, ...JSON.parse(localStorage.booth || '{}') };
+const cfg = { secs: '3', mirror: true, sound: true, design: '', twins: {}, room: '', source: 'phone', event: '', host: '', key: '', auto: true, tagline: '', phone: '', email: '', link: '', cardSent: '', ...JSON.parse(localStorage.booth || '{}') };
 const keep = () => localStorage.booth = JSON.stringify(cfg);
 const scr = () => document.body.dataset.screen, go = s => { document.body.dataset.screen = s; fit(); };
 let tt; function toast(m) { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, 7000); }
@@ -203,7 +203,7 @@ const api = (a, opt = {}, q = '') => fetch(`${BOOTH_API}?a=${a}${q}`, { method: 
 let guestId = '', pushing = false;
 let queued = null;
 async function sendGuest(id, blob) {
-  if (!cfg.key) { queued = [id, blob]; onlineUI(); $('onlineMsg').textContent = 'Fill in your name or business, then tap Turn on. Your photo is sent right after.'; $('settings').showModal(); $('onlineSet').scrollIntoView({ block: 'center' }); return; }
+  if (!cfg.key) { queued = [id, blob]; onlineUI(); $('onlineMsg').textContent = 'Fill in your business name, then tap Turn on. The QR code for this photo shows right after.'; $('settings').showModal(); $('onlineSet').scrollIntoView({ block: 'center' }); return; }
   guestId = id; drawQR($('guestQr'), `${new URL('get.html', location.href.split('#')[0])}#${id}`); $('guestMsg').textContent = 'Uploading…'; $('guest').showModal(); upload(id, blob);
 }
 async function upload(id, blob) { // also called when a sent photo is retaken or its look changes, so the guest gets the latest one
@@ -215,7 +215,10 @@ async function upload(id, blob) { // also called when a sent photo is retaken or
 }
 async function push() {
   if (pushing || !cfg.key || !BOOTH_API) return; pushing = true;
-  try { for (const u of (await store.all('uploads')).sort((a, b) => a.time - b.time)) {
+  try {
+    const card = JSON.stringify({ host: cfg.host, tagline: cfg.tagline, phone: cfg.phone, email: cfg.email, link: cfg.link });
+    if (card !== cfg.cardSent) { const r = await api('card', { body: card }); if (r.ok) { cfg.cardSent = card; keep(); } }
+    for (const u of (await store.all('uploads')).sort((a, b) => a.time - b.time)) {
     const r = await api('upload', { body: u.data, headers: { 'content-type': 'image/jpeg' }, signal: AbortSignal.timeout?.(60000) }, `&id=${u.id}&event=${encodeURIComponent(u.event)}&host=${encodeURIComponent(u.host)}`);
     if (r.status === 401) { if (u.id === guestId) $('guestMsg').textContent = 'The online service did not accept this booth. Check the booth key in Settings.'; break; }
     if (!r.ok) throw new Error(r.status); const now = await store.get('uploads', u.id); if (now?.time === u.time) await store.del('uploads', u.id);
@@ -225,9 +228,9 @@ async function push() {
 }
 setInterval(push, 20000); addEventListener('online', push);
 $('send').onclick = () => sendGuest(photo.id, shareFile);
-function onlineUI() { $('onlineSet').hidden = !BOOTH_API; $('onlineOn').hidden = !!cfg.key; $('leads').hidden = $('copyKey').hidden = $('autoRow').hidden = !cfg.key; $('onlineMsg').textContent = cfg.key ? 'On. Photos with a guest code go online and are deleted after 30 days.' : 'Guests scan a code, leave their details and download their photo.'; }
+function onlineUI() { $('onlineSet').hidden = !BOOTH_API; $('onlineOn').hidden = !!cfg.key; $('leads').hidden = $('copyKey').hidden = $('autoRow').hidden = !cfg.key; $('onlineMsg').textContent = cfg.key ? 'On. Photos with a guest code go online and are deleted after 30 days.' : 'Guests scan a code and save their photo. They can leave their details if they want to book you.'; }
 $('onlineOn').onclick = async () => {
-  if (!$('host').value.trim()) { $('onlineMsg').textContent = 'Add your name or business first. Guests need to know who is collecting their details.'; return; }
+  if (!$('host').value.trim()) { $('onlineMsg').textContent = 'Add your business name first. It is the headline on the guest page.'; return; }
   const typed = $('keyIn')?.value.trim(), k = typed || newKey() + newKey();
   try { const r = await api('claim', { headers: { 'x-booth-key': k } });
     if (r.ok) { cfg.key = k; keep(); $('keyIn')?.closest('label').remove(); onlineUI(); if (queued) { const q = queued; $('settings').close(); sendGuest(...q); } return; }
@@ -247,7 +250,10 @@ let csv; $('leads').onclick = async () => {
 $('settings').addEventListener('close', () => queued = null);
 $('secs').value = cfg.secs; $('secs').onchange = () => { cfg.secs = $('secs').value; keep(); };
 for (const k of ['mirror', 'sound', 'auto']) { $(k).checked = cfg[k]; $(k).onchange = () => { cfg[k] = $(k).checked; keep(); sync(); }; }
-for (const k of ['event', 'host']) { $(k).value = cfg[k]; $(k).oninput = () => { cfg[k] = $(k).value.trim(); keep(); }; }
+for (const k of ['event', 'host', 'tagline', 'phone', 'email', 'link']) { $(k).value = cfg[k]; $(k).oninput = () => { cfg[k] = $(k).value.trim(); keep(); }; }
+$('link').onchange = () => { if (cfg.link && !/^https?:\/\//i.test(cfg.link)) { cfg.link = 'https://' + cfg.link; $('link').value = cfg.link; keep(); } };
+$('settings').addEventListener('close', push);
+$('preview').onclick = () => { $('peekFrame').src = 'get.html?' + Date.now() + '#preview'; $('peek').showModal(); };
 $('lens').onchange = () => tell({ t: 'lens', id: $('lens').value }); $('torch').onchange = () => tell({ t: 'torch', on: $('torch').checked });
 $('settingsBtn').onclick = () => { onlineUI(); $('settings').showModal(); }; $('help2').onclick = () => $('help').showModal();
 document.fonts.load('600 20px Bricolage').catch(() => {}).then(loadDesigns).catch(e => { console.error(e); toast('Designs could not be loaded. Close the app and open it again.'); });

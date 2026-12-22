@@ -43,9 +43,10 @@
   <label class="check"><input type="checkbox" id="mirror"> Mirror the live view</label>
   <label class="check"><input type="checkbox" id="sound"> Countdown sounds</label>
   <fieldset id="onlineSet" hidden><legend>Online photos and leads</legend>
-    <label>Event name<input id="event" maxlength="80" autocomplete="off"></label><label>Your name or business, shown to guests<input id="host" maxlength="80" autocomplete="off"></label>
-    <label id="autoRow" class="check" hidden><input type="checkbox" id="auto"> Show the guest's QR code after every photo</label><p id="onlineMsg"></p><div class="row"><button id="onlineOn">Turn on</button><button id="leads" hidden>Get leads list</button><button id="copyKey" hidden>Copy booth key</button></div></fieldset>
+    <label>Event name<input id="event" maxlength="80" autocomplete="off"></label><label>Your business name<input id="host" maxlength="80" autocomplete="off"></label><label>Short line under your name<input id="tagline" maxlength="100" autocomplete="off" placeholder="Handheld photobooth for parties and events"></label><label>Mobile number for bookings<input id="phone" type="tel" maxlength="30" autocomplete="off"></label><label>Email for bookings<input id="email" type="email" maxlength="100" autocomplete="off"></label><label>Facebook page or website link<input id="link" type="url" inputmode="url" maxlength="200" autocomplete="off"></label><p>Everything here is public. Leave a box empty to keep it off the page.</p>
+    <label id="autoRow" class="check" hidden><input type="checkbox" id="auto"> Show the guest's QR code after every photo</label><p id="onlineMsg"></p><div class="row"><button id="onlineOn">Turn on</button><button id="preview">Preview guest page</button><button id="leads" hidden>Get leads list</button><button id="copyKey" hidden>Copy booth key</button></div></fieldset>
   <div class="row"><button id="repair">Connect iPhone</button><button id="usePad">Use this iPad's camera</button><button id="help2">Setup guide</button><button class="close">Done</button></div></dialog>
+<dialog id="peek"><iframe id="peekFrame" title="Guest page preview"></iframe><div class="row"><button class="close">Close preview</button></div></dialog>
 <dialog id="help"><h2>Hotspot setup</h2><ol>
   <li>On the iPhone, open Settings, Personal Hotspot. Turn on <b>Allow Others to Join</b> and <b>Maximize Compatibility</b>, and stay on that screen until everything has joined.</li>
   <li>Join the hotspot from this iPad, then from the printer.</li>

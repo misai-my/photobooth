@@ -1,19 +1,77 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><title>Your photo</title><link rel="icon" href="icon-192.png">
-<style>@font-face{font-family:Bricolage;src:url(font.woff2);font-weight:200 800}*{box-sizing:border-box;margin:0}[hidden]{display:none!important}body{font:17px/1.5 Bricolage,system-ui,sans-serif;background:#dfe6e3;color:#1d2523;min-height:100vh;padding:28px 18px}main{max-width:440px;margin:auto;display:grid;gap:16px}h1{font-size:34px;line-height:1.08}label{display:grid;gap:6px;font-weight:600}input{font:500 17px Bricolage,system-ui,sans-serif;min-height:50px;padding:0 14px;border:1.5px solid #8fa19b;border-radius:8px;background:#fff;width:100%}.check{display:flex;gap:12px;align-items:flex-start;font-weight:500}.check input{width:24px;height:24px;min-height:0;flex:none;margin-top:1px;accent-color:#d5301c}button,.btn{font:700 21px Bricolage,system-ui,sans-serif;min-height:62px;border:0;border-radius:12px;background:#d5301c;color:#fff;width:100%;display:grid;place-items:center;text-decoration:none}button:disabled{opacity:.5}form{display:grid;gap:16px}small{font-size:15px;color:#46534f}img{width:100%;display:block;box-shadow:0 6px 24px #0003}:focus-visible{outline:3px solid #2768d8;outline-offset:2px}</style></head>
-<body><main><h1 id="title">Getting your photo…</h1><p id="msg" role="status"></p>
-<form id="form" hidden><label>Name<input id="name" autocomplete="name" maxlength="80" required></label><label>Email or mobile number<input id="contact" autocomplete="email" maxlength="120" required></label>
-<label class="check"><input type="checkbox" id="mk"> <span><span class="host"></span> can message me about events and offers (optional)</span></label>
-<button id="go">Get my photo</button><small><span class="host"></span> collects your name and contact when you download this photo. They won't use them for promotions unless you tick the box. The online photo is deleted after 30 days. To have your details removed, contact <span class="host"></span>.</small></form>
-<div id="out" hidden></div><button id="save" hidden>Save photo</button></main>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#a81f10"><title>Your photo</title><link rel="icon" href="icon-192.png">
+<style>
+@font-face{font-family:Bricolage;src:url(font.woff2);font-weight:200 800}
+:root{--red:#d5301c;--deep:#a81f10;--cream:#fff6e6;--ink:#231512;--soft:#6b514a;--gold:#ffc94a}
+*{box-sizing:border-box;margin:0}[hidden]{display:none!important}
+body{font:17px/1.5 Bricolage,system-ui,sans-serif;color:var(--ink);background:var(--cream);min-height:100vh}
+/* the booth curtain */
+.top{position:relative;background:repeating-linear-gradient(90deg,#8f190c 0,#d5301c 14px,#e8503c 24px,#d5301c 34px,#8f190c 48px);color:#fff;text-align:center;padding:calc(30px + env(safe-area-inset-top)) 20px 150px}
+.top::after{content:"";position:absolute;left:0;right:0;bottom:-11px;height:22px;background:radial-gradient(circle at 24px 0,var(--gold) 11px,#0000 11.6px) -24px 0/48px 22px}
+.top>*{position:relative}.top h1{font-size:clamp(34px,10vw,56px);line-height:1;font-weight:800;text-shadow:0 3px 0 #7c1409,0 6px 18px #0006;overflow-wrap:anywhere;text-wrap:balance}
+.top p{font-size:19px;font-weight:600;margin-top:12px;text-shadow:0 1px 6px #5a0d04}
+main{max-width:460px;margin:-126px auto 0;padding:0 20px calc(36px + env(safe-area-inset-bottom));display:grid;gap:18px;position:relative}
+#photo{display:block;margin:auto;max-width:100%;max-height:58vh;background:#fff;border:8px solid #fff;box-shadow:0 14px 34px #3b0a0366}
+#wait{background:#fff;padding:26px 22px;text-align:center;box-shadow:0 14px 34px #3b0a0366;border-radius:4px}#wait b{display:block;font-size:23px;line-height:1.2;margin-bottom:6px}
+button,.btn{font:700 19px Bricolage,system-ui,sans-serif;min-height:58px;padding:0 18px;border:0;border-radius:10px;background:var(--ink);color:#fff;width:100%;display:grid;place-items:center;text-align:center;text-decoration:none;cursor:pointer}
+button:disabled{opacity:.5}#save{background:var(--red);font-size:23px;min-height:66px}
+.hint{text-align:center;font-size:15px;color:var(--soft);margin-top:-8px}
+/* the business card */
+.card{background:#fff;border-radius:12px;box-shadow:0 1px 0 #e6d5bb,0 12px 30px #6b3a1f2e;overflow:hidden;margin-top:14px;border-left:16px solid var(--red)}
+.face{min-height:min(232px,54vw);padding:24px;display:flex;flex-direction:column;justify-content:space-between;gap:22px}
+.face h2{font-size:30px;line-height:1.05;font-weight:800;overflow-wrap:anywhere}.face p{color:var(--soft);margin-top:6px}
+.face ul{list-style:none;padding:0;display:grid;gap:4px}.face a{color:var(--ink);font-weight:600;text-decoration:none;overflow-wrap:anywhere;display:inline-block;padding:4px 0}.face a:hover{text-decoration:underline}
+.acts{display:grid;gap:10px;padding:0 24px 24px}.line{background:none;border:2px solid var(--ink);color:var(--ink)}
+form{display:grid;gap:14px;padding:0 24px 24px}form h3{font-size:20px;line-height:1.2}label{display:grid;gap:5px;font-weight:600}
+input{font:500 17px Bricolage,system-ui,sans-serif;min-height:50px;width:100%;padding:0 14px;border:1.5px solid #a58d83;border-radius:8px;background:#fff;color:var(--ink)}
+small{font-size:14px;line-height:1.45;color:var(--soft)}:focus-visible{outline:3px solid #2768d8;outline-offset:2px}
+</style></head>
+<body><header class="top"><h1 id="biz">Photobooth</h1><p id="event" hidden></p></header>
+<main>
+  <div id="wait" role="status"><b id="title">Getting your photo…</b><span id="msg"></span></div>
+  <img id="photo" alt="Your photobooth picture" hidden>
+  <button id="save" hidden>Save photo</button><p class="hint" id="hint" hidden>Or press and hold the picture to save it.</p>
+  <section class="card" id="card" hidden>
+    <div class="face"><div><h2 id="name2"></h2><p id="tagline" hidden></p></div><ul id="lines"></ul></div>
+    <div class="acts"><button id="book">Book us for your event</button><button id="vcf" class="line" hidden>Save our contact</button></div>
+    <form id="form" hidden><h3>We'll message you about your event</h3>
+      <label>Your name<input id="name" autocomplete="name" maxlength="80" required></label>
+      <label>Mobile number or email<input id="contact" autocomplete="tel" maxlength="120" required></label>
+      <p id="err" role="alert" hidden></p><button id="go">Send</button>
+      <small><span class="host"></span> will use these details to contact you about booking and offers. Contact <span class="host"></span> any time to have them removed. Your photo is yours either way.</small></form>
+    <p id="thanks" role="status" style="padding:0 24px 24px;font-weight:600" hidden></p>
+  </section>
+  <small id="gone" hidden style="text-align:center">This page and photo are deleted after 30 days.</small>
+</main>
 <script src="config.js"></script><script>
-const $=i=>document.getElementById(i),id=location.hash.slice(1),post=(a,b)=>fetch(BOOTH_API+'?a='+a,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)});let tries=0,file;
-const say=(t,m='')=>{$('title').textContent=t;$('msg').textContent=m};
-async function load(){if(!/^[0-9a-f-]{36}$/.test(id))return say('This link is incomplete','Scan the code on the booth again.');
- try{const r=await post('info',{id});if(r.status===404){say('Your photo is still uploading','Keep this page open. It checks again by itself.');if(tries++<80)setTimeout(load,Math.min(4000+tries*500,15000));else say('No photo here','It may not have uploaded, or it was already deleted. Ask the booth host.');return}
- if(!r.ok)throw 0;const d=await r.json();document.querySelectorAll('.host').forEach(e=>e.textContent=d.host||'The booth host');say(d.event?`Your photo from ${d.event}`:'Your photo is ready','Tell us who you are, then save it to your phone.');$('form').hidden=false}
- catch{say('Could not connect','Check your internet. Trying again.');setTimeout(load,5000)}}
-$('form').onsubmit=async e=>{e.preventDefault();const c=$('contact').value.trim();if(!/^\S+@\S+\.\S+$/.test(c)&&c.replace(/[^0-9]/g,'').length<7){$('msg').textContent='Enter a full email address or mobile number.';$('contact').focus();return}
- $('go').disabled=true;$('go').textContent='One moment…';try{const r=await post('lead',{id,name:$('name').value.trim(),contact:c,marketing:$('mk').checked});if(!r.ok)throw 0;const{url}=await r.json(),b=await(await fetch(url)).blob();file=new File([b],'photobooth.jpg',{type:'image/jpeg'});const i=new Image;i.src=URL.createObjectURL(b);i.alt='Your photobooth picture';$('out').append(i);$('out').hidden=$('save').hidden=false;$('form').hidden=true;say('Here it is','Tap Save photo, or press and hold the picture.')}
- catch{$('msg').textContent='That did not go through. Check your internet and try again.';$('go').disabled=false;$('go').textContent='Get my photo'}};
-$('save').onclick=async()=>{if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]})}catch{}return}const a=document.createElement('a');a.href=$('out').firstChild.src;a.download=file.name;a.click()};
+const $=i=>document.getElementById(i),id=location.hash.slice(1),post=(a,b)=>fetch(BOOTH_API+'?a='+a,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)});
+let tries=0,file,info={};
+const say=(t,m='')=>{$('wait').hidden=false;$('title').textContent=t;$('msg').textContent=m};
+function brand(d){
+  info=d;const c=d.card||{},host=c.host||d.host||'';
+  if(host)$('biz').textContent=host;document.querySelectorAll('.host').forEach(e=>e.textContent=host||'The booth host');
+  $('event').textContent=d.event||'';$('event').hidden=!d.event;document.title=host?'Your photo from '+host:'Your photo';
+  $('name2').textContent=host||'Photobooth';$('tagline').textContent=c.tagline||'';$('tagline').hidden=!c.tagline;
+  const rows=[];if(c.phone)rows.push([c.phone,'tel:'+c.phone.replace(/[^\d+]/g,'')]);if(c.email)rows.push([c.email,'mailto:'+c.email]);
+  if(/^https?:\/\//i.test(c.link||''))rows.push([c.link.replace(/^https?:\/\/(www\.)?/i,'').replace(/\/$/,''),c.link]);
+  $('lines').replaceChildren(...rows.map(([t,h])=>{const l=document.createElement('li'),a=document.createElement('a');a.textContent=t;a.href=h;if(/^http/i.test(h)){a.target='_blank';a.rel='noopener'}l.append(a);return l}));
+  $('vcf').hidden=!(host&&(c.phone||c.email));$('card').hidden=$('gone').hidden=false}
+async function show(url){const b=await(await fetch(url)).blob();if(!b.type.startsWith('image/'))throw 0;file=new File([b],'photobooth.jpg',{type:'image/jpeg'});$('photo').src=URL.createObjectURL(b);await $('photo').decode().catch(()=>{});$('wait').hidden=true;$('photo').hidden=$('save').hidden=$('hint').hidden=false}
+async function load(){
+  if(id==='preview'){const c=JSON.parse(localStorage.booth||'{}');brand({event:c.event,card:c});return show('designs/classic-strip.png')}
+  if(!/^[0-9a-f-]{36}$/.test(id))return say('This link is incomplete','Scan the code on the booth again.');
+  try{const r=await post('info',{id});
+    if(r.status===404){say('Your photo is on its way','Keep this page open. It appears here by itself.');if(tries++<80)setTimeout(load,Math.min(3000+tries*500,15000));else say('No photo here','It may not have uploaded, or its 30 days are over. Ask the booth host.');return}
+    if(!r.ok)throw 0;const d=await r.json();brand(d);await show(d.url)}
+  catch{say('Could not connect','Check your internet. Trying again.');setTimeout(load,5000)}}
+const give=(blob,name)=>{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),9000)};
+$('save').onclick=async()=>{if(navigator.canShare?.({files:[file]})){try{await navigator.share({files:[file]})}catch(e){if(e.name!=='AbortError')give(file,file.name)}}else give(file,file.name)};
+$('vcf').onclick=()=>{const c=info.card||{},n=c.host||info.host,x=s=>String(s).replace(/[\\;,]/g,'\\$&').replace(/[\r\n]+/g,' ');
+  give(new Blob([['BEGIN:VCARD','VERSION:3.0','N:'+x(n)+';;;;','FN:'+x(n),'ORG:'+x(n),c.tagline&&'NOTE:'+x(c.tagline),c.phone&&'TEL;TYPE=CELL:'+x(c.phone),c.email&&'EMAIL:'+x(c.email),c.link&&'URL:'+x(c.link),'END:VCARD'].filter(Boolean).join('\r\n')],{type:'text/vcard'}),'contact.vcf')};
+$('book').onclick=()=>{$('form').hidden=false;$('book').hidden=true;$('name').focus()};
+$('form').onsubmit=async e=>{e.preventDefault();const c=$('contact').value.trim(),bad=m=>{$('err').textContent=m;$('err').hidden=false};$('err').hidden=true;
+  if(!/^\S+@\S+\.\S+$/.test(c)&&c.replace(/\D/g,'').length<7){bad('Enter a full mobile number or email address.');$('contact').focus();return}
+  if(id==='preview')return bad('This is only a preview, so nothing was sent.');
+  $('go').disabled=true;$('go').textContent='Sending…';
+  try{const r=await post('lead',{id,name:$('name').value.trim(),contact:c,marketing:true});if(!r.ok)throw 0;$('form').hidden=true;$('thanks').textContent='Thanks! We\'ll message you soon.';$('thanks').hidden=false}
+  catch{bad('That did not go through. Check your internet and try again.');$('go').disabled=false;$('go').textContent='Send'}};
 load();</script></body></html>

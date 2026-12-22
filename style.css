@@ -36,3 +36,4 @@ fieldset{border:1.5px solid var(--line);border-radius:10px;padding:14px}legend{f
 @media (orientation:portrait){body[data-screen]{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.15fr) minmax(0,1fr)}aside>section{padding-top:16px;padding-left:calc(20px + env(safe-area-inset-left))}#designs{display:flex;overflow-x:auto;overflow-y:hidden}.card{flex:0 0 150px}.card>button:first-child{height:clamp(90px,17vh,190px)}#shots{grid-template-columns:repeat(auto-fill,84px)}}
 @media (max-height:520px){aside>section{overflow-y:auto;gap:8px}#designs{flex:none;display:flex;overflow-x:auto}.card{flex:0 0 120px}.big{min-height:56px}}
 @media (prefers-reduced-motion:reduce){#count.pop,#flash.go{animation:none}}
+#peek{width:min(440px,94vw)}#peekFrame{display:block;width:100%;height:72vh;border:0;border-radius:8px}fieldset>p{font-size:15px;color:var(--soft)}
