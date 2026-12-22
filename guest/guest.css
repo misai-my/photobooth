@@ -1,0 +1,25 @@
+/* Guest version: the iPad faces the guests. Same red curtain as the page they get their photo on. */
+:root{--cream:#fff6e6;--gold:#ffc94a}
+body[data-screen]{display:flex;flex-direction:column;background:repeating-linear-gradient(90deg,#7c1409 0,#c52a18 20px,#dd4230 34px,#c52a18 48px,#7c1409 68px)}
+#bar{padding:calc(18px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) 0 calc(24px + env(safe-area-inset-left));color:#fff}
+#homeTitle{font-size:clamp(30px,5vw,52px);font-weight:800;line-height:1;text-shadow:0 3px 0 #5f0e05,0 6px 18px #0006}
+#staff{flex:none;position:relative;overflow:hidden;background:#5f0e0599;border:0;color:#fff;font-size:15px;font-weight:500;-webkit-touch-callout:none}#staff span{position:relative}
+#staff::before{content:"";position:absolute;inset:0;background:var(--gold);transform:scaleX(0);transform-origin:left}#staff.holding{color:#231512}#staff.holding::before{transform:none;transition:transform 1.5s linear}
+#stage{flex:1;grid-template-columns:minmax(0,1fr)}
+#cam{border:10px solid #fff;box-shadow:0 18px 50px #3b0a03b3}#nocam{position:static}#nocam p{color:#ffe2d6}#nocam .big{background:var(--cream);color:#8f190c}#nocam .ghost{border-color:#ffd0c0}
+footer{padding:0 24px calc(24px + env(safe-area-inset-bottom));display:grid;justify-items:center}
+#start{width:min(560px,100%);min-height:104px;font-size:44px;font-weight:800;background:var(--cream);color:#8f190c;border-radius:20px;box-shadow:0 8px 0 #5f0e05,0 18px 36px #0005}#start:active:not(:disabled){transform:translateY(6px);box-shadow:0 2px 0 #5f0e05}#start:disabled{opacity:.35}
+#cancel{display:none;background:#0000;border-color:#ffd0c0;color:#fff}
+#filling{display:none}#finish{display:none}
+[data-screen=shoot] #start,[data-screen=review] footer,[data-screen=shoot] #staff,[data-screen=review] #staff{display:none}[data-screen=shoot] #cancel{display:block}
+[data-screen=shoot] #stage{grid-template-columns:minmax(0,1fr) minmax(0,24vw)}[data-screen=shoot] #filling{display:grid;height:100%;padding:26px 24px 26px 0}
+.lit[data-screen=shoot]{background:#fff}.lit[data-screen=shoot] #homeTitle{color:#231512;text-shadow:none}.lit[data-screen=shoot] #cancel{color:#231512;border-color:#c9b9ae}.lit[data-screen=shoot] #cam{box-shadow:none}
+#count{color:#fff}
+[data-screen=review] #cam{display:none}[data-screen=review] #finish{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr);gap:28px;position:absolute;inset:20px 28px calc(28px + env(safe-area-inset-bottom));align-items:center}
+[data-screen=review] #result{position:static;height:100%}#result canvas{border:10px solid #fff;box-shadow:0 18px 50px #3b0a03b3}
+#take{background:var(--cream);color:#231512;border-radius:20px;padding:26px;display:grid;gap:12px;text-align:center;max-width:480px;width:100%;justify-self:center;max-height:100%;overflow-y:auto}
+#take h2{font-size:clamp(28px,3.4vw,40px);line-height:1.05;font-weight:800}#take .qr canvas{width:min(100%,40vh,340px);margin-bottom:0}#rmsg{font-weight:600;min-height:24px}#tick{font-size:15px;color:#6b514a;min-height:21px}#take #again{background:none}
+fieldset{margin-bottom:14px}#settings #designs{display:flex;overflow-x:auto;overflow-y:hidden;padding-bottom:6px}#settings .card{flex:0 0 130px}#settings .card>button:first-child{height:150px}
+#settings #status{padding:10px 14px;border-radius:8px;text-align:center;font-weight:600}
+@media (orientation:portrait){[data-screen=shoot] #stage{grid-template:minmax(0,1fr) minmax(0,22vh)/minmax(0,1fr)}[data-screen=shoot] #filling{padding:0 24px 10px;width:100%}
+ [data-screen=review] #finish{grid-template:minmax(0,1fr) auto/minmax(0,1fr);gap:18px}#take .qr canvas{width:min(100%,27vh,320px)}#take{padding:20px}}
