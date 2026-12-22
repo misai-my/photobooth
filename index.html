@@ -23,7 +23,7 @@
     <div id="filters" role="radiogroup" aria-label="Look"></div>
     <h2>Tap a photo to retake it</h2><div id="shots"></div>
     <p id="saved" role="status"></p>
-    <button id="send" hidden>Send to guest</button>
+    <button id="send" hidden>Show guest QR code</button>
     <div class="row"><button id="print">Print</button><button id="share">Share or AirDrop</button></div>
     <button id="done" class="big">Next guest</button>
   </section>
@@ -35,7 +35,7 @@
   <div class="row"><button id="scanBtn">No internet? Scan the iPhone's code</button><button id="pairClose">Close</button></div></dialog>
 <dialog id="guest"><h2>Scan to get your photo</h2><div id="guestQr" class="qr"></div><p id="guestMsg" role="status"></p><div class="row"><button class="close">Done</button></div></dialog>
 <dialog id="gallery"><header><h2>Photos on this iPad</h2><button class="close quiet">Close</button></header><p id="galMsg"></p><button id="saveNew">Save new photos</button><div id="grid"></div></dialog>
-<dialog id="one"><div id="oneImg"></div><div class="row"><button id="oneShare">Share or print</button><button id="oneSend" hidden>Send to guest</button><button id="oneDel">Delete</button><button class="close">Close</button></div></dialog>
+<dialog id="one"><div id="oneImg"></div><div class="row"><button id="oneShare">Share or print</button><button id="oneSend" hidden>Show guest QR code</button><button id="oneDel">Delete</button><button class="close">Close</button></div></dialog>
 <dialog id="settings"><h2>Settings</h2>
   <label>Countdown before each photo<select id="secs"><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option></select></label>
   <label id="lensRow" hidden>iPhone lens<select id="lens"></select></label>
@@ -44,7 +44,7 @@
   <label class="check"><input type="checkbox" id="sound"> Countdown sounds</label>
   <fieldset id="onlineSet" hidden><legend>Online photos and leads</legend>
     <label>Event name<input id="event" maxlength="80" autocomplete="off"></label><label>Your name or business, shown to guests<input id="host" maxlength="80" autocomplete="off"></label>
-    <p id="onlineMsg"></p><div class="row"><button id="onlineOn">Turn on</button><button id="leads" hidden>Get leads list</button><button id="copyKey" hidden>Copy booth key</button></div></fieldset>
+    <label id="autoRow" class="check" hidden><input type="checkbox" id="auto"> Show the guest's QR code after every photo</label><p id="onlineMsg"></p><div class="row"><button id="onlineOn">Turn on</button><button id="leads" hidden>Get leads list</button><button id="copyKey" hidden>Copy booth key</button></div></fieldset>
   <div class="row"><button id="repair">Connect iPhone</button><button id="usePad">Use this iPad's camera</button><button id="help2">Setup guide</button><button class="close">Done</button></div></dialog>
 <dialog id="help"><h2>Hotspot setup</h2><ol>
   <li>On the iPhone, open Settings, Personal Hotspot. Turn on <b>Allow Others to Join</b> and <b>Maximize Compatibility</b>, and stay on that screen until everything has joined.</li>

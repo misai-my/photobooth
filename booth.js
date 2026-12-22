@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id), wait = ms => new Promise(r => setTimeout(r, ms));
-const cfg = { secs: '3', mirror: true, sound: true, design: '', twins: {}, room: '', source: 'phone', event: '', host: '', key: '', ...JSON.parse(localStorage.booth || '{}') };
+const cfg = { secs: '3', mirror: true, sound: true, design: '', twins: {}, room: '', source: 'phone', event: '', host: '', key: '', auto: true, ...JSON.parse(localStorage.booth || '{}') };
 const keep = () => localStorage.booth = JSON.stringify(cfg);
 const scr = () => document.body.dataset.screen, go = s => { document.body.dataset.screen = s; fit(); };
 let tt; function toast(m) { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, 7000); }
@@ -149,7 +149,7 @@ async function shoot(todo) {
   }
   review();
 }
-$('start').onclick = () => { audio ??= new AudioContext(); audio.resume(); shots = []; filter = 'Original'; const t = new Date(), z = n => String(n).padStart(2, '0');
+$('start').onclick = () => { audio ??= new AudioContext(); audio.resume(); shots = []; filter = 'Original'; fresh = true; const t = new Date(), z = n => String(n).padStart(2, '0');
   photo = { id: crypto.randomUUID(), time: +t, name: `Photobooth ${t.getFullYear()}-${z(t.getMonth() + 1)}-${z(t.getDate())} ${z(t.getHours())}.${z(t.getMinutes())}.${z(t.getSeconds())}.jpg` }; shoot([...Array(cur.shots).keys()]); };
 $('cancel').onclick = () => { run++; waiting = null; $('count').textContent = $('shotno').textContent = ''; $('flash').classList.remove('hold'); shotNow = 0; if (shots.filter(Boolean).length === cur.shots) review(); else { shots = []; go('home'); sync(); } };
 
@@ -159,20 +159,23 @@ function forPrint(c) { // thin strips go two to a sheet
   if (c.width / c.height >= .45) return c; const o = canvas(1200, 1800), g = o.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 1200, 1800); const k = Math.min(600 / c.width, 1800 / c.height), w = c.width * k, h = c.height * k;
   for (const x of [0, 600]) g.drawImage(c, x + (600 - w) / 2, (1800 - h) / 2, w, h); return o;
 }
+let fresh = false; const sent = new Set();
 let full, printFile, shareFile, saving = Promise.resolve();
 function review() {
   go('review'); sync();
   $('filters').replaceChildren(...Object.keys(FILTERS).map(f => { const b = document.createElement('button'); b.textContent = f; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', f === filter); b.onclick = () => { filter = f; review(); }; return b; }));
   $('shots').replaceChildren(...shots.map((s, i) => { const b = document.createElement('button'), c = canvas(160, Math.round(160 * s.height / s.width)); c.getContext('2d').drawImage(s, 0, 0, c.width, c.height); b.append(c); b.setAttribute('aria-label', `Retake photo ${i + 1}`); b.onclick = () => shoot([i]); return b; }));
   full = compose(cur, shots, FILTERS[filter]); $('result').replaceChildren(full); $('saved').textContent = 'Saving…';
-  for (const b of ['print', 'share', 'send', 'done']) $(b).disabled = true; $('send').hidden = !cfg.key;
+  for (const b of ['print', 'share', 'send', 'done']) $(b).disabled = true; $('send').hidden = !BOOTH_API;
   const mine = full, p = photo;
   saving = saving.then(async () => { if (mine !== full) return;
     try { const b = await jpg(mine), pc2 = forPrint(mine), pb = pc2 === mine ? b : await jpg(pc2), th = canvas(240, Math.round(240 * mine.height / mine.width)); th.getContext('2d').drawImage(mine, 0, 0, th.width, th.height);
       await store.put('photos', { ...p, data: await b.arrayBuffer(), thumb: th.toDataURL('image/jpeg', .8), saved: false }); if (mine !== full) return;
       shareFile = new File([b], p.name, { type: 'image/jpeg' }); printFile = new File([pb], p.name, { type: 'image/jpeg' }); $('saved').textContent = 'Saved on this iPad.'; }
     catch (e) { console.error(e); if (mine !== full) return; $('saved').textContent = 'Not saved. This iPad may be out of storage. Share the photo now to keep it.'; try { const b = await jpg(mine); shareFile = printFile = new File([b], p.name, { type: 'image/jpeg' }); } catch {} }
-    for (const b of ['print', 'share', 'send', 'done']) $(b).disabled = false; });
+    for (const b of ['print', 'share', 'send', 'done']) $(b).disabled = false;
+    if (!cfg.key || scr() !== 'review') return;
+    if (fresh && cfg.auto) { fresh = false; sendGuest(p.id, shareFile); } else if (sent.has(p.id)) upload(p.id, shareFile); });
 }
 async function shareFiles(files) {
   if (navigator.canShare?.({ files })) { try { await navigator.share({ files }); return true; } catch (e) { if (e.name !== 'AbortError') toast('The Share menu did not open. Tap once more.'); return false; } }
@@ -188,7 +191,7 @@ const asFile = r => new File([r.data], r.name, { type: 'image/jpeg' });
 async function gallery() {
   rows = (await store.all('photos')).sort((a, b) => b.time - a.time); const n = rows.filter(r => !r.saved).length;
   $('galMsg').textContent = rows.length ? 'Save them to the Photos app after each event, so you have a second copy.' : 'Photos you take will show up here.'; $('saveNew').hidden = !n; $('saveNew').textContent = n > 20 ? `Save the next 20 of ${n} new photos` : `Save ${n} new photo${n > 1 ? 's' : ''}`;
-  $('grid').replaceChildren(...rows.map(r => { const b = document.createElement('button'), i = new Image(); i.src = r.thumb; i.alt = r.name; i.loading = 'lazy'; b.append(i); b.onclick = () => { open1 = r; const im = new Image(); im.src = URL.createObjectURL(asFile(r)); im.onload = () => URL.revokeObjectURL(im.src); im.alt = r.name; $('oneImg').replaceChildren(im); $('oneSend').hidden = !cfg.key; $('oneDel').textContent = 'Delete'; $('one').showModal(); }; return b; }));
+  $('grid').replaceChildren(...rows.map(r => { const b = document.createElement('button'), i = new Image(); i.src = r.thumb; i.alt = r.name; i.loading = 'lazy'; b.append(i); b.onclick = () => { open1 = r; const im = new Image(); im.src = URL.createObjectURL(asFile(r)); im.onload = () => URL.revokeObjectURL(im.src); im.alt = r.name; $('oneImg').replaceChildren(im); $('oneSend').hidden = !BOOTH_API; $('oneDel').textContent = 'Delete'; $('one').showModal(); }; return b; }));
 }
 $('galleryBtn').onclick = async () => { await gallery(); $('gallery').showModal(); };
 $('saveNew').onclick = async () => { const b = rows.filter(r => !r.saved).slice(-20); if (await shareFiles(b.map(asFile))) { for (const r of b) await store.put('photos', { ...r, saved: true }); gallery(); } };
@@ -198,8 +201,13 @@ $('oneDel').onclick = async () => { if ($('oneDel').textContent === 'Delete') { 
 /* online photos: only photos you choose to send are uploaded, and they wait here if there is no signal */
 const api = (a, opt = {}, q = '') => fetch(`${BOOTH_API}?a=${a}${q}`, { method: 'POST', ...opt, headers: { 'x-booth-key': cfg.key, ...opt.headers } });
 let guestId = '', pushing = false;
+let queued = null;
 async function sendGuest(id, blob) {
-  guestId = id; drawQR($('guestQr'), `${new URL('get.html', location.href.split('#')[0])}#${id}`); $('guestMsg').textContent = 'Uploading…'; $('guest').showModal();
+  if (!cfg.key) { queued = [id, blob]; onlineUI(); $('onlineMsg').textContent = 'Fill in your name or business, then tap Turn on. Your photo is sent right after.'; $('settings').showModal(); $('onlineSet').scrollIntoView({ block: 'center' }); return; }
+  guestId = id; drawQR($('guestQr'), `${new URL('get.html', location.href.split('#')[0])}#${id}`); $('guestMsg').textContent = 'Uploading…'; $('guest').showModal(); upload(id, blob);
+}
+async function upload(id, blob) { // also called when a sent photo is retaken or its look changes, so the guest gets the latest one
+  sent.add(id);
   try {
     const b = await createImageBitmap(blob), k = Math.min(1, 1800 / Math.max(b.width, b.height)), c = canvas(Math.round(b.width * k), Math.round(b.height * k)); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); b.close();
     await store.put('uploads', { id, data: await (await jpg(c, .86)).arrayBuffer(), event: cfg.event, host: cfg.host, time: Date.now() }); push();
@@ -217,12 +225,12 @@ async function push() {
 }
 setInterval(push, 20000); addEventListener('online', push);
 $('send').onclick = () => sendGuest(photo.id, shareFile);
-function onlineUI() { $('onlineSet').hidden = !BOOTH_API; $('onlineOn').hidden = !!cfg.key; $('leads').hidden = $('copyKey').hidden = !cfg.key; $('onlineMsg').textContent = cfg.key ? 'On. Only photos you send to a guest go online, and they are deleted after 30 days.' : 'Guests scan a code, leave their details and download their photo.'; }
+function onlineUI() { $('onlineSet').hidden = !BOOTH_API; $('onlineOn').hidden = !!cfg.key; $('leads').hidden = $('copyKey').hidden = $('autoRow').hidden = !cfg.key; $('onlineMsg').textContent = cfg.key ? 'On. Photos with a guest code go online and are deleted after 30 days.' : 'Guests scan a code, leave their details and download their photo.'; }
 $('onlineOn').onclick = async () => {
   if (!$('host').value.trim()) { $('onlineMsg').textContent = 'Add your name or business first. Guests need to know who is collecting their details.'; return; }
   const typed = $('keyIn')?.value.trim(), k = typed || newKey() + newKey();
   try { const r = await api('claim', { headers: { 'x-booth-key': k } });
-    if (r.ok) { cfg.key = k; keep(); $('keyIn')?.closest('label').remove(); onlineUI(); return; }
+    if (r.ok) { cfg.key = k; keep(); $('keyIn')?.closest('label').remove(); onlineUI(); if (queued) { const q = queued; $('settings').close(); sendGuest(...q); } return; }
     if (r.status === 409) { $('onlineMsg').textContent = typed ? 'That key does not match. Copy it again from the first iPad.' : 'Another iPad already set this up. Paste its booth key below, then tap Turn on.'; if (!typed && !$('keyIn')) { const l = document.createElement('label'), i = document.createElement('input'); l.textContent = 'Booth key'; i.id = 'keyIn'; i.autocomplete = 'off'; l.append(i); $('onlineMsg').after(l); } }
     else throw 0; } catch { $('onlineMsg').textContent = 'Could not reach the online service. Check the signal and try again.'; }
 };
@@ -236,8 +244,9 @@ let csv; $('leads').onclick = async () => {
 };
 
 /* settings */
+$('settings').addEventListener('close', () => queued = null);
 $('secs').value = cfg.secs; $('secs').onchange = () => { cfg.secs = $('secs').value; keep(); };
-for (const k of ['mirror', 'sound']) { $(k).checked = cfg[k]; $(k).onchange = () => { cfg[k] = $(k).checked; keep(); sync(); }; }
+for (const k of ['mirror', 'sound', 'auto']) { $(k).checked = cfg[k]; $(k).onchange = () => { cfg[k] = $(k).checked; keep(); sync(); }; }
 for (const k of ['event', 'host']) { $(k).value = cfg[k]; $(k).oninput = () => { cfg[k] = $(k).value.trim(); keep(); }; }
 $('lens').onchange = () => tell({ t: 'lens', id: $('lens').value }); $('torch').onchange = () => tell({ t: 'torch', on: $('torch').checked });
 $('settingsBtn').onclick = () => { onlineUI(); $('settings').showModal(); }; $('help2').onclick = () => $('help').showModal();

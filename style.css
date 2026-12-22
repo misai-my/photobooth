@@ -11,7 +11,7 @@ body[data-screen]{position:fixed;inset:0;height:auto;display:grid;grid-template-
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:4}#flash.go{animation:fl .5s ease-out}#flash.hold{opacity:1}@keyframes fl{from{opacity:.9}}
 #result{display:none;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center;position:absolute;inset:calc(18px + env(safe-area-inset-top)) 18px 18px calc(18px + env(safe-area-inset-left))}#result canvas{max-width:100%;max-height:100%}
 #nocam{position:absolute;color:#fff;width:min(440px,100%);padding:24px;text-align:center;display:grid;gap:12px}#nocam p{color:#cdd8d4;margin-bottom:8px}#nocam h2{font-size:30px;line-height:1.1}
-aside{background:var(--panel);min-height:0;min-width:0}aside>section{display:none;height:100%;flex-direction:column;gap:14px;padding:calc(20px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) 20px}
+aside{background:var(--panel);min-height:0;min-width:0}aside>section{display:none;height:100%;overflow-y:auto;flex-direction:column;gap:14px;padding:calc(20px + env(safe-area-inset-top)) calc(20px + env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) 20px}
 [data-screen=home] .home,[data-screen=shoot] .shoot,[data-screen=review] .review{display:flex}[data-screen=review] #cam{display:none}[data-screen=review] #result{display:grid}
 header{display:flex;justify-content:space-between;align-items:center;gap:8px}h1{font-size:28px;line-height:1.1;font-weight:700}h2{font-size:17px;font-weight:600}
 #designs{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:1fr 1fr;gap:12px;align-content:start;padding:3px}

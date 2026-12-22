@@ -81,4 +81,9 @@ function scanner(video, want, found) {
 let lock; async function stayAwake() { try { if (!lock || lock.released) lock = await navigator.wakeLock.request('screen'); } catch {} }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) stayAwake(); });
 addEventListener('pointerdown', stayAwake);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if ('serviceWorker' in navigator) {
+  // Pick up a new version by itself, but only while nothing is going on.
+  const had = !!navigator.serviceWorker.controller, idle = () => !document.querySelector('dialog[open]') && (document.body.dataset.state === 'intro' || (document.body.dataset.screen === 'home' && !linked() && !padStream));
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && idle()) location.reload(); });
+  navigator.serviceWorker.register('sw.js').then(r => document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); })).catch(() => {});
+}
