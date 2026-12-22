@@ -4,37 +4,56 @@ const b64u = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,
 const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 const newKey = () => b64u(crypto.getRandomValues(new Uint8Array(16)));
 
+// Notes go through the booth's own mailbox, which keeps the newest ones so none are missed, and through a public one as a spare.
 class Relay {
-  constructor(key, role, onmsg) { this.key = key; this.role = role; this.onmsg = onmsg; this.dead = false; this.ready = this.open(); this.ready.catch(() => {}); }
+  constructor(key, role, onmsg) { this.key = key; this.role = role; this.onmsg = onmsg; this.dead = false; this.seen = new Set(); this.tries = {}; this.after = 0; this.wake(); this.ready = this.open(); this.ready.catch(() => {}); }
+  wake() { this.awake = Date.now(); clearTimeout(this.p); if (this.box) this.p = setTimeout(() => this.check(), 50); }
   async open() {
     const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode('photobooth ' + this.key)));
     this.topic = 'pb' + [...h].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 40);
     this.aes = await crypto.subtle.importKey('raw', unb64u(this.key), 'AES-GCM', false, ['encrypt', 'decrypt']);
     if (this.dead) return;
-    this.base = window.BOOTH_RELAY || 'https://ntfy.sh';
+    this.base = window.BOOTH_RELAY || 'https://ntfy.sh'; this.box = window.BOOTH_LINK || '';
     this.listen();
   }
+  async take(text, fresh) {
+    if (this.dead || this.seen.has(text)) return; this.seen.add(text);
+    try {
+      const raw = unb64u(text), d = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, this.aes, raw.slice(12))));
+      if (d.from !== this.role && (fresh || Math.abs(Date.now() - d.at) < 120000)) this.onmsg(d);
+    } catch {}
+  }
+  async post(a, body) {
+    const stop = new AbortController(), t = setTimeout(() => stop.abort(), 8000);
+    try { const r = await fetch(`${this.box}?a=${a}`, { method: 'POST', body: JSON.stringify({ topic: this.topic, from: this.role, ...body }), signal: stop.signal }); if (!r.ok) throw new Error(r.status); return await r.json(); } finally { clearTimeout(t); }
+  }
+  // Look often while the devices are finding each other, rarely after a few minutes, and not at all once connected.
+  async check() {
+    clearTimeout(this.p); if (this.dead || !this.box || this.busy) return; this.busy = true;
+    const joined = typeof linked === 'function' ? linked() : connected();
+    if (!joined && !document.hidden) try { const r = await this.post('hear', { after: this.after }); for (const m of r.notes) { this.after = Math.max(this.after, m.n); await this.take(m.body, true); } } catch {}
+    this.busy = false; clearTimeout(this.p); if (!this.dead) this.p = setTimeout(() => this.check(), !joined && Date.now() - this.awake > 180000 ? 10000 : 1500);
+  }
   listen() {
-    this.es?.close(); if (this.dead) return;
+    this.wake(); this.es?.close(); if (this.dead || !this.base) return;
     this.es = new EventSource(`${this.base}/${this.topic}/sse`);
-    this.es.onmessage = async e => {
-      try {
-        const m = JSON.parse(e.data); if (m.event !== 'message') return;
-        const raw = unb64u(m.message), d = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: raw.slice(0, 12) }, this.aes, raw.slice(12))));
-        if (d.from !== this.role && Math.abs(Date.now() - d.at) < 120000) this.onmsg(d);
-      } catch {}
-    };
-    this.es.onerror = () => { if (this.es.readyState === 2) { clearTimeout(this.t); this.t = setTimeout(() => this.listen(), 8000); } };
+    this.es.onmessage = e => { try { const m = JSON.parse(e.data); if (m.event === 'message') this.take(m.message); } catch {} };
+    this.es.onerror = () => { if (this.es.readyState === 2) { clearTimeout(this.t); this.t = setTimeout(() => this.listen(), 30000); } };
   }
   async send(o) {
+    const mine = this.tries[o.t] = {};
     try {
-      await this.ready; const iv = crypto.getRandomValues(new Uint8Array(12));
+      await this.ready; if (o.t !== 'hello') this.wake(); const iv = crypto.getRandomValues(new Uint8Array(12));
       const c = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, this.aes, new TextEncoder().encode(JSON.stringify({ ...o, from: this.role, at: Date.now() }))));
-      const all = new Uint8Array(12 + c.length); all.set(iv); all.set(c, 12);
-      return (await fetch(`${this.base}/${this.topic}`, { method: 'POST', body: b64u(all) })).ok;
+      const all = new Uint8Array(12 + c.length); all.set(iv); all.set(c, 12); const text = b64u(all);
+      const spare = fetch(`${this.base}/${this.topic}`, { method: 'POST', body: text }).then(r => r.ok, () => false);
+      if (this.box) for (let i = 0; i < 4 && !this.dead && this.tries[o.t] === mine; i++) {
+        try { await this.post('say', { kind: o.t, body: text }); return true; } catch { await new Promise(r => setTimeout(r, 1000 * (i + 1))); }
+      }
+      return await spare;
     } catch { return false; }
   }
-  close() { this.dead = true; clearTimeout(this.t); this.es?.close(); }
+  close() { this.dead = true; clearTimeout(this.t); clearTimeout(this.p); this.es?.close(); }
 }
 
 // A connection description squeezed small enough for an easy-to-scan code.

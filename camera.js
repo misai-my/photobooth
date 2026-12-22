@@ -32,9 +32,15 @@ function begin() {
 function scan() { clearTimeout(helloT); stopScan?.(); say('scan', 'Point at the code on the iPad', 'On the iPad, tap Connect iPhone.'); stopScan = scanner($('video'), 'c1.', answerScan); }
 $('again').onclick = scan;
 function joinRelay() { relay?.close(); relay = new Relay(key, 'phone', async m => {
-  if (m.t === 'offer' && !connected()) { try { relay.send({ t: 'answer', c: await answer(m.c) }); } catch {} }
+  if (m.t === 'offer' && !connected()) {
+    const id = m.c.split('~')[0], age = Date.now() - ans.at; // never restart a connection that is still being made
+    if (id === ans.id && age < 15000) { if (ans.code) relay.send({ t: 'answer', c: ans.code }); return; }
+    if (age < 12000) return;
+    try { relay.send({ t: 'answer', c: await answer(m.c) }); } catch {}
+  }
   if (m.t === 'here' && !connected()) { backoff = 3000; hello(); } }); }
-function hello() { clearTimeout(helloT); if (connected() || !key) return; relay?.send({ t: 'hello' }); helloT = setTimeout(hello, backoff); backoff = Math.min(backoff * 2, 60000); }
+let ans = { at: 0 };
+function hello() { clearTimeout(helloT); if (connected() || !key) return; if (Date.now() - ans.at < 12000) { helloT = setTimeout(hello, 3000); return; } relay?.send({ t: 'hello' }); helloT = setTimeout(hello, backoff); backoff = Math.min(backoff * 2, 60000); }
 
 async function answerScan(t) {
   stopScan?.(); clearTimeout(helloT);
@@ -43,14 +49,18 @@ async function answerScan(t) {
     if (k !== key || !relay) { key = k; localStorage.camKey = k; joinRelay(); }
     const a = await answer(rest.join('.')); drawQR($('qr'), a); $('qr').hidden = false;
     say('answer', 'Connecting…', 'If this takes more than a few seconds, tap "No internet?" on the iPad and show it this code.'); $('again').hidden = false;
-    relay.send({ t: 'answer', c: a });
+    const mine = ans, sent = await relay.send({ t: 'answer', c: a });
+    if (ans !== mine || connected()) return;
+    if (!sent) $('msg').textContent = 'This iPhone has no internet right now. Tap "No internet?" on the iPad and show it this code.';
+    helloT = setTimeout(hello, 15000); // if this code did not work, ask the iPad for a new one
   } catch { say('wait', 'That code did not work', 'Tap Connect iPhone on the iPad again for a fresh code.'); }
 }
 async function answer(offer) {
+  const my = ans = { id: offer.split('~')[0], at: Date.now() };
   pc?.close(); const me = pc = newPC(); dc = null;
   me.ondatachannel = e => { dc = e.channel; dc.binaryType = 'arraybuffer'; dc.onopen = ready; if (dc.readyState === 'open') ready(); dc.onmessage = onMsg; };
   await me.setRemoteDescription(unpack(offer, 'offer')); await me.setLocalDescription(await me.createAnswer()); await gathered(me);
-  return `a1.${offer.split('~')[0]}~${pack(me.localDescription.sdp)}`;
+  return my.code = `a1.${my.id}~${pack(me.localDescription.sdp)}`;
 }
 const tell = o => { if (dc?.readyState === 'open') dc.send(JSON.stringify(o)); };
 async function ready() {
