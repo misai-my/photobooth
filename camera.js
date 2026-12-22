@@ -1,6 +1,18 @@
 const $ = id => document.getElementById(id), onHome = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 let stream, pc, dc, relay, key = localStorage.camKey || '', stopScan, last = 0, backoff = 3000, helloT, lens = localStorage.lens || '';
-function say(state, title, msg) { document.body.dataset.state = state; $('title').textContent = title; $('msg').textContent = msg; $('go').hidden = state !== 'intro'; $('homeBtn').hidden = onHome || state !== 'intro'; $('again').hidden = !['wait', 'on'].includes(state); if (state !== 'answer') $('qr').hidden = true; }
+function say(state, title, msg) { document.body.dataset.state = state; $('title').textContent = title; $('msg').textContent = msg; $('go').hidden = state !== 'intro'; $('homeBtn').hidden = onHome || state !== 'intro'; $('again').hidden = !['wait', 'on'].includes(state); if (state !== 'answer') $('qr').hidden = true; frame(); }
+// Match the photo spot on the iPad: show only that part of the picture, and take only that part.
+let shape = 0;
+function frame() {
+  const v = $('video'), on = shape && document.body.dataset.state === 'on' && v.videoWidth; document.body.classList.toggle('shaped', !!on); $('frame').hidden = !on;
+  if (!on) { v.removeAttribute('style'); return; }
+  const p = $('panel').getBoundingClientRect(), side = innerWidth > innerHeight, m = 14, W = (side ? p.left : innerWidth) - m * 2, H = (side ? innerHeight : p.top) - m * 2;
+  const w = Math.min(W, H * shape), h = w / shape, css = `left:${m + (W - w) / 2}px;top:${m + (H - h) / 2}px;width:${w}px;height:${h}px`;
+  v.style.cssText = css + ';right:auto;bottom:auto'; $('frame').style.cssText = css;
+  const used = a => Math.min(a / shape, shape / a), now = v.videoWidth / v.videoHeight;
+  $('msg').textContent = used(1 / now) > used(now) + .1 ? `Turn the iPhone ${now > 1 ? 'upright' : 'sideways'} to fit more people in this design.` : 'This is exactly what the photo will show. Keep this screen open.';
+}
+addEventListener('resize', frame);
 const connected = () => dc?.readyState === 'open' && Date.now() - last < 7000;
 
 async function openCam() {
@@ -42,7 +54,7 @@ async function answer(offer) {
 }
 const tell = o => { if (dc?.readyState === 'open') dc.send(JSON.stringify(o)); };
 async function ready() {
-  if (dc.started) return; dc.started = true; last = Date.now(); clearTimeout(helloT); backoff = 3000;
+  if (dc.started) return; dc.started = true; last = Date.now(); clearTimeout(helloT); backoff = 3000; shape = 0; // the other iPad version sends no shape and gets the full picture
   say('on', 'Connected', 'Point this at your guests and keep this screen open.');
   const s = pc.addTrack(stream.getVideoTracks()[0], stream), p = s.getParameters();
   if (p.encodings?.[0]) { Object.assign(p.encodings[0], { maxBitrate: 2500000, scaleResolutionDownBy: 2, maxFramerate: 24 }); s.setParameters(p).catch(() => {}); }
@@ -58,10 +70,12 @@ async function onMsg(e) {
   if (m.t === 'sdp') pc.setRemoteDescription(m.d);
   if (m.t === 'torch') stream.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: m.on }] }).catch(() => {});
   if (m.t === 'lens') { lens = m.id; localStorage.lens = lens; await openCam(); info(); }
-  if (m.t === 'shoot') shoot(m.n);
+  if (m.t === 'shape' && m.a > .1 && m.a < 10) { shape = m.a; frame(); }
+  if (m.t === 'shoot') shoot(m.n, m.a);
 }
-async function shoot(n) {
-  const v = $('video'), c = document.createElement('canvas'), out = dc; c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
+async function shoot(n, a) {
+  const v = $('video'), c = document.createElement('canvas'), out = dc; const vw = v.videoWidth, vh = v.videoHeight, w = a ? Math.min(vw, Math.round(vh * a)) : vw, h = a ? Math.min(vh, Math.round(vw / a)) : vh;
+  c.width = w; c.height = h; c.getContext('2d').drawImage(v, (vw - w) / 2, (vh - h) / 2, w, h, 0, 0, w, h);
   $('flash').classList.remove('go'); void $('flash').offsetWidth; $('flash').classList.add('go');
   const b = await (await new Promise(r => c.toBlob(r, 'image/jpeg', .93))).arrayBuffer();
   tell({ t: 'photo', n, size: b.byteLength }); out.bufferedAmountLowThreshold = 262144;
@@ -76,4 +90,5 @@ document.addEventListener('visibilitychange', async () => { if (document.hidden 
   const t = stream.getVideoTracks()[0]; if (t.readyState !== 'live' || t.muted) await openCam(); else $('video').play().catch(() => {});
   if (!connected() && key) { relay?.listen?.(); backoff = 3000; hello(); } });
 if (key || location.hash.startsWith('#c1.')) $('msg').textContent = 'Turn on Personal Hotspot, then open the camera. It will look for your iPad.';
+$('video').addEventListener('resize', frame); $('video').addEventListener('loadedmetadata', frame);
 $('homeBtn').hidden = onHome; $('homeBtn').onclick = () => $('addHome').showModal(); $('homeClose').onclick = () => $('addHome').close();

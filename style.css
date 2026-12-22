@@ -42,3 +42,6 @@ fieldset{border:1.5px solid var(--line);border-radius:10px;padding:14px}legend{f
 .lit[data-screen=shoot],.lit[data-screen=shoot] aside{background:#fff}.lit[data-screen=shoot] #filling canvas{box-shadow:none}
 #toast{pointer-events:none}@media (orientation:portrait){#toast{bottom:auto;top:calc(20px + env(safe-area-inset-top))}}
 .ico{vertical-align:-5px;color:#1a6fe0}
+/* iPhone: the live picture takes the shape of the photo spot */
+.phone.shaped #video{position:fixed;object-fit:cover;opacity:1}#frame{position:fixed;border:4px solid #fff;border-radius:4px;pointer-events:none;box-shadow:0 0 0 1px #0006}
+@media (orientation:landscape){.phone[data-state=on] #panel{left:auto;top:0;bottom:0;width:250px;align-content:center;padding-right:calc(20px + env(safe-area-inset-right))}}

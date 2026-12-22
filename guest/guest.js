@@ -16,7 +16,7 @@ function makeOffer(force) { // reuse an unanswered offer, so the code on screen 
   return making = (async () => {
     pc?.close(); const me = pc = newPC(), ch = dc = me.createDataChannel('booth'); ch.binaryType = 'arraybuffer';
     me.ontrack = e => { if (me !== pc || cfg.source !== 'phone') return; $('video').srcObject = e.streams[0] || new MediaStream([e.track]); $('video').play().catch(() => {}); };
-    ch.onopen = () => { if (ch !== dc) return; last = Date.now(); $('pair').close(); toast('iPhone connected'); sync(); }; ch.onmessage = e => { if (ch === dc) onMsg(e); };
+    ch.onopen = () => { if (ch !== dc) return; last = Date.now(); shapeSent = ''; $('pair').close(); toast('iPhone connected'); sync(); }; ch.onmessage = e => { if (ch === dc) onMsg(e); };
     await me.setLocalDescription(await me.createOffer()); await gathered(me);
     offerCode = pack(me.localDescription.sdp); offerId = offerCode.split('~')[0]; made = Date.now(); return offerCode;
   })().finally(() => making = null);
@@ -42,7 +42,7 @@ async function onMsg(e) {
 const flashOn = () => cfg.flash ?? true; // this iPad always faces the guests
 let shotId = 0;
 async function phonePhoto() {
-  const n = ++shotId, blob = await new Promise((ok, no) => { waiting = { n, ok }; tell({ t: 'shoot', n }); const t0 = Date.now(), iv = setInterval(() => { if (waiting?.n !== n) return clearInterval(iv); if (!linked() || Date.now() - t0 > 20000) { clearInterval(iv); waiting = null; no(new Error('phone')); } }, 300); });
+  const n = ++shotId, blob = await new Promise((ok, no) => { waiting = { n, ok }; tell({ t: 'shoot', n, a: spot() }); const t0 = Date.now(), iv = setInterval(() => { if (waiting?.n !== n) return clearInterval(iv); if (!linked() || Date.now() - t0 > 20000) { clearInterval(iv); waiting = null; no(new Error('phone')); } }, 300); });
   const b = await createImageBitmap(blob), c = canvas(b.width, b.height); c.getContext('2d').drawImage(b, 0, 0); b.close(); return c;
 }
 async function showPair(fresh) {
@@ -71,8 +71,13 @@ async function usePad() {
 }
 $('padBtn').onclick = $('usePad').onclick = usePad;
 
+// tell the iPhone which shape the next photo will be, so it frames and takes exactly that
+let shapeSent = '';
+const spot = () => { const s = cur?.slots.find(s => s.shot === shotNow); return s ? +(s.w / s.h).toFixed(3) : 0; };
+function sendShape() { const a = spot(); if (a && linked() && String(a) !== shapeSent) { tell({ t: 'shape', a }); shapeSent = String(a); } }
 let was = null;
 function sync() {
+  sendShape();
   const on = live(), have = cfg.source === 'pad' ? on : linked();
   $('cam').hidden = !on && scr() !== 'shoot'; $('nocam').hidden = on || scr() !== 'home'; $('start').disabled = !on || !cur;
   $('nocamTitle').textContent = cfg.source === 'phone' && cfg.room ? (have ? 'Starting the picture…' : 'Waiting for the iPhone') : 'Connect your iPhone';
@@ -137,7 +142,7 @@ const replay = (el, c) => { el.classList.remove(c); void el.offsetWidth; el.clas
 async function shoot(todo) {
   const me = ++run; $('toast').hidden = true; document.body.classList.toggle('lit', flashOn()); document.body.classList.toggle('lookup', cfg.source === 'phone'); go('shoot'); sync();
   for (const i of todo) {
-    shotNow = i; fit(); $('filling').replaceChildren(compose(cur, shots, null, 1000));
+    shotNow = i; fit(); sendShape(); $('filling').replaceChildren(compose(cur, shots, null, 1000));
     for (let ok = false; !ok;) {
       while (!live()) { $('shotno').textContent = 'Waiting for the iPhone…'; await wait(400); if (me !== run) return; }
       $('shotno').textContent = `Photo ${i + 1} of ${cur.shots}`;
