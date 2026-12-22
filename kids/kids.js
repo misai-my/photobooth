@@ -8,7 +8,8 @@ var k = /[#&]k=([\w-]{20,80})/.exec(location.hash); if (k) cfg.key = k[1];
 function keep() { try { localStorage.kidsBooth = JSON.stringify(cfg); } catch (e) {} } keep();
 var W = 1200, H = 1800, R = 0.819, stream = null, run = 0, cur = null, idle = 0, bg = new Image(); bg.src = 'bg.svg';
 var wait = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
-function show(s) { document.body.setAttribute('data-s', s); clearTimeout(idle); if (s === 'done') idle = setTimeout(home, 120000); fit(); }
+function side() { document.body.className = 'camside'; document.body.setAttribute('data-side', CamSide.edge(cfg.camBase)); }
+function show(s) { side(); document.body.setAttribute('data-s', s); clearTimeout(idle); if (s === 'done') idle = setTimeout(home, 120000); fit(); }
 
 /* photos on this iPad */
 var dbp = new Promise(function (ok, no) { var r = indexedDB.open('kidsbooth', 1); r.onupgradeneeded = function () { r.result.createObjectStore('photos', { keyPath: 'id' }); }; r.onsuccess = function () { ok(r.result); }; r.onerror = function () { no(r.error); }; });
@@ -39,7 +40,7 @@ function start() {
   openCam().then(ready).then(async function () {
     await wait(900);
     for (var i = 0; i < cfg.n; i++) {
-      $('say').textContent = cfg.n > 1 ? 'Photo ' + (i + 1) + ' of ' + cfg.n : 'Look at the camera!';
+      $('say').textContent = cfg.n > 1 ? 'Photo ' + (i + 1) + ' of ' + cfg.n : 'Smile!';
       for (var s = 3; s; s--) { if (me !== run) return; $('num').textContent = s; $('num').className = ''; void $('num').offsetWidth; $('num').className = 'pop'; beep(520, .18); await wait(1000); }
       if (me !== run) return; $('num').textContent = ''; $('flash').className = 'on'; await wait(220); shots.push(snap()); beep(1040, .35); $('flash').className = 'off'; $('say').textContent = 'Yay!'; await wait(cfg.n > 1 ? 1100 : 500);
     }
@@ -116,10 +117,10 @@ function lays() { [].forEach.call(document.querySelectorAll('.lay'), function (b
 
 /* everything fits the screen, either way up */
 function fit() {
-  var w = innerWidth, h = innerHeight, ph = h - 210, pw = Math.min(w - 60, ph * R); $('frame').style.width = Math.round(pw) + 'px'; $('frame').style.height = Math.round(pw / R) + 'px';
+  side(); var w = innerWidth, h = innerHeight, e = document.body.getAttribute('data-side'), tall = e === 'top' || e === 'bottom', ph = h - 210 - (tall ? 140 : 0), pw = Math.min(w - 60 - (tall ? 0 : 130), ph * R); $('frame').style.width = Math.round(pw) + 'px'; $('frame').style.height = Math.round(pw / R) + 'px';
   var up = h > w, sh = up ? h - ($('side').offsetHeight || 330) - 90 : h - 70, sw = up ? w - 60 : w - 450, iw = Math.min(sw, sh * W / H); $('photo').style.width = Math.round(iw) + 'px'; $('photo').style.height = Math.round(iw * H / W) + 'px';
 }
-addEventListener('resize', fit); $('photo').onload = fit; fit();
+addEventListener('resize', fit); addEventListener('orientationchange', function () { setTimeout(fit, 300); }); $('photo').onload = fit; fit();
 
 /* grown-ups */
 var holdT, wipeT = 0, g = $('grown');
@@ -129,6 +130,7 @@ g.onkeydown = function (e) { if (e.key === 'Enter' && !e.repeat) down(e); }; g.o
 function note() { $('qrNote').textContent = !cfg.key ? 'To use QR codes, open the private setup link on this iPad.' : cfg.qr ? 'Photos go online for 7 days. Anyone with a photo\'s QR code can see that photo.' : 'Photos stay on this iPad only.'; }
 function settings() { $('words').value = cfg.words; $('qrOn').checked = cfg.qr && !!cfg.key; $('qrOn').disabled = !cfg.key; $('snd').checked = cfg.snd; $('wipeMsg').textContent = ''; $('wipe').textContent = 'Delete all photos'; wipeT = 0; note(); $('set').className = 'open'; $('close').focus(); }
 $('words').oninput = function () { cfg.words = this.value; keep(); }; $('qrOn').onchange = function () { cfg.qr = this.checked; keep(); note(); send(); }; $('snd').onchange = function () { cfg.snd = this.checked; keep(); };
+$('camSet').onclick = function () { $('set').className = ''; CamSide.ask(function (b) { cfg.camBase = b; keep(); fit(); }); };
 $('close').onclick = function () { $('set').className = ''; };
 $('wipe').onclick = async function () {
   if (Date.now() - wipeT > 5000) { wipeT = Date.now(); this.textContent = 'Tap again to delete them all'; $('wipeMsg').textContent = 'They will be gone from this iPad and from their QR codes.'; return; } wipeT = 0; this.textContent = 'Delete all photos';

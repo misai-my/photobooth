@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><title>Star Booth</title>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Star Booth"><meta name="theme-color" content="#fff6ba">
-<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png"><link rel="stylesheet" href="style.css"></head><body data-s="home">
+<link rel="apple-touch-icon" href="icon.png"><link rel="icon" href="icon.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="cam-side.css"></head><body data-s="home">
 <main id="home">
   <h1>Star Booth</h1>
   <div id="pick" role="radiogroup" aria-label="How many photos">
@@ -18,12 +18,14 @@
   <button id="again" class="big">Again!</button><button id="save" class="soft">Save</button><button id="back" class="soft">Home</button><p id="saveMsg" role="status"></p></div></main>
 <main id="album"><h2>My photos</h2><div id="grid"></div><button id="albumBack" class="big">Home</button></main>
 <button id="grown">Grown-ups: hold</button>
+<div id="look" aria-hidden="true"><span class="arrow"><svg viewBox="0 0 100 110"><path d="M50 6 92 52H66v52H34V52H8z" fill="#ff94b1" stroke="#fff" stroke-width="6" stroke-linejoin="round"/></svg></span><b>Look here!</b></div>
 <div id="flash"></div>
 <section id="set" role="dialog" aria-modal="true" aria-labelledby="setT"><div class="card"><h2 id="setT">Grown-ups</h2>
   <label>Words on the photo<input id="words" maxlength="24" autocomplete="off"></label>
   <label class="row"><input type="checkbox" id="qrOn"> Make a QR code for each photo</label>
   <p class="note" id="qrNote"></p>
   <label class="row"><input type="checkbox" id="snd"> Countdown sounds</label>
+  <button id="camSet" class="soft">Set where the camera is</button>
   <button id="wipe" class="soft">Delete all photos</button><p id="wipeMsg" class="note" role="status"></p>
   <button id="close" class="big">Done</button></div></section>
-<script src="qrcode.js"></script><script src="kids.js"></script></body></html>
+<script>var CAM_820 = 1;</script><script src="cam-side.js"></script><script src="qrcode.js"></script><script src="kids.js"></script></body></html>

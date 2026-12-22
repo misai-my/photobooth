@@ -50,3 +50,7 @@ button:focus-visible,input:focus-visible{outline:5px solid #4d86e0;outline-offse
 @media (max-height:760px) and (orientation:landscape){#pick{margin:2vh 0 3vh}.mini{height:104px;width:76px}.one b{height:74px}.four b{width:27px;height:34px}.big{font-size:34px;padding:12px 50px}#home .soft{margin-top:20px}#qr canvas{width:176px;height:176px}h2{font-size:27px}#qrBox{padding:12px;margin-bottom:18px}#side .soft{margin-top:14px;padding:9px 28px}}
 @media (max-width:560px){.lay{width:148px;margin:0 7px;padding:14px 8px;font-size:18px}#num{font-size:170px}#qrBox{width:200px;padding:10px}#qr canvas{width:140px;height:140px}#side{grid-column-gap:14px}#side .big{font-size:26px;padding:10px 26px}h2{font-size:24px}}
 @media (prefers-reduced-motion:reduce){#num.pop{animation:none}}
+
+[data-s=cam] #look{display:block!important}#look b{color:#e2577f;font-weight:700;text-shadow:0 3px 0 #fff,0 -2px 0 #fff,3px 0 0 #fff,-3px 0 0 #fff}
+[data-side=top] #cam{padding-top:calc(160px + env(safe-area-inset-top))}[data-side=bottom] #cam{padding-bottom:calc(160px + env(safe-area-inset-bottom))}[data-side=left] #cam{padding-left:150px}[data-side=right] #cam{padding-right:150px}
+#camAsk{background:#fffbe0;color:#6b2740}#camAsk button{background:#ff94b1}#camAsk svg{fill:#fff}

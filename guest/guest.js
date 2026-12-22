@@ -70,6 +70,10 @@ async function usePad() {
   catch { toast('The camera did not open. Allow camera access when asked, then try again.'); } sync();
 }
 $('padBtn').onclick = $('usePad').onclick = usePad;
+// with the iPad's own camera, the arrow points at the camera itself, and follows when the iPad is turned
+function side() { const on = cfg.source === 'pad', e = on ? CamSide.edge(cfg.camBase) : ''; document.body.classList.toggle('camside', on); if (document.body.dataset.side !== e) { document.body.dataset.side = e; if (typeof fit === 'function') fit(); } }
+addEventListener('resize', side); addEventListener('orientationchange', () => setTimeout(side, 300));
+$('camSet').onclick = () => { $('settings').close(); CamSide.ask(b => { cfg.camBase = b; keep(); side(); toast('Saved. The arrow will point there, whichever way you turn this iPad.'); }); };
 
 // tell the iPhone which shape the next photo will be, so it frames and takes exactly that
 let shapeSent = '';
@@ -96,9 +100,10 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) retur
 let list = [], cur = null, shotNow = 0;
 function fit() {
   const v = $('video'), s = cur?.slots.find(s => s.shot === shotNow), pad = innerWidth < 700 ? 12 : 26, a = s ? s.w / s.h : (v.videoWidth / v.videoHeight || 4 / 3);
-  const W = $('stage').clientWidth - pad * 2, H = $('stage').clientHeight - pad * 2, w = Math.min(W, H * a); $('cam').style.width = w + 'px'; $('cam').style.height = w / a + 'px';
+  const F = scr() === 'shoot' ? $('filling') : null, tall = innerHeight > innerWidth; // the design preview shares the room during a shoot
+  const W = $('stage').clientWidth - (F && !tall ? F.offsetWidth : 0) - pad * 2, H = $('stage').clientHeight - (F && tall ? F.offsetHeight : 0) - pad * 2, w = Math.min(W, H * a); $('cam').style.width = w + 'px'; $('cam').style.height = w / a + 'px';
 }
-addEventListener('resize', fit); $('video').addEventListener('loadedmetadata', () => { fit(); sync(); }); $('video').addEventListener('resize', fit);
+addEventListener('resize', fit); new ResizeObserver(() => fit()).observe($('stage')); $('video').addEventListener('loadedmetadata', () => { fit(); sync(); }); $('video').addEventListener('resize', fit);
 const thumbOf = d => compose(d, [], null, 420).toDataURL('image/png');
 async function loadDesigns() {
   list = await store.all('designs');
@@ -106,6 +111,8 @@ async function loadDesigns() {
     for (const n of ['postcard', 'two-strips', 'classic-strip']) try { const data = await (await fetch(`designs/${n}.png`)).arrayBuffer(), d = await readDesign(n, data); await store.put('designs', { id: n, name: n.replace('-', ' '), data, thumb: thumbOf(d), shots: d.shots, time: Date.now() }); } catch (e) { console.error(e); }
     localStorage.seeded = 1; list = await store.all('designs');
   }
+  const old = list.find(d => d.id === 'classic-strip'); // the starter strip now carries the LapitBooth name
+  if (old && old.brand !== 1) try { const data = await (await fetch('designs/classic-strip.png')).arrayBuffer(), d = await readDesign('classic strip', data); Object.assign(old, { data, thumb: thumbOf(d), shots: d.shots, brand: 1 }); await store.put('designs', old); } catch (e) { console.error(e); }
   list.sort((a, b) => b.time - a.time); if (cfg.lock) { cfg.design = cfg.lock; delete cfg.lock; keep(); }
   await pick(list.find(d => d.id === cfg.design) || list[0]);
 }
@@ -113,8 +120,10 @@ async function pick(row) {
   cur = null; if (row) { cur = await readDesign(row.name, row.data); cur.id = row.id; if (cur.canTwin && row.id in cfg.twins) setTwin(cur, cfg.twins[row.id]); cfg.design = row.id; keep(); }
   shotNow = 0; $('twinRow').hidden = !cur?.canTwin; $('twin').checked = !!cur?.twin; drawDesigns(); fit(); sync();
 }
+// The event is the headline; with no event name, the logo is.
+function title() { const e = cfg.event; $('homeTitle').textContent = e || 'LapitBooth'; $('signName').textContent = e; document.body.classList.toggle('noevent', !e); $('homeTitle').classList.toggle('long', e.length > 22); fit(); }
 function drawDesigns() {
-  $('homeTitle').textContent = cfg.event || cfg.host || 'Photobooth';
+  title();
   $('designs').replaceChildren(...list.map(d => {
     const card = document.createElement('div'), b = document.createElement('button'), p = document.createElement('p'), n = document.createElement('span'), x = document.createElement('button'), i = new Image();
     card.className = 'card'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', d.id === cur?.id); b.setAttribute('aria-label', d.name); i.src = d.thumb; i.alt = ''; b.append(i); b.onclick = () => pick(d);
@@ -140,7 +149,7 @@ let shots = [], run = 0, photo = null, audio;
 function beep(f, len = .12) { if (!cfg.sound || !audio) return; const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime; o.frequency.value = f; g.gain.setValueAtTime(.2, t); g.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + len); }
 const replay = (el, c) => { el.classList.remove(c); void el.offsetWidth; el.classList.add(c); };
 async function shoot(todo) {
-  const me = ++run; $('toast').hidden = true; document.body.classList.toggle('lit', flashOn()); document.body.classList.toggle('lookup', cfg.source === 'phone'); go('shoot'); sync();
+  const me = ++run; $('toast').hidden = true; document.body.classList.toggle('lit', flashOn()); document.body.classList.add('lookup'); side(); go('shoot'); sync();
   for (const i of todo) {
     shotNow = i; fit(); sendShape(); $('filling').replaceChildren(compose(cur, shots, null, 1000));
     for (let ok = false; !ok;) {
@@ -161,7 +170,7 @@ async function shoot(todo) {
   review();
 }
 $('start').onclick = () => { audio ??= new AudioContext(); audio.resume(); shots = []; const t = new Date(), z = n => String(n).padStart(2, '0');
-  photo = { id: crypto.randomUUID(), time: +t, name: `Photobooth ${t.getFullYear()}-${z(t.getMonth() + 1)}-${z(t.getDate())} ${z(t.getHours())}.${z(t.getMinutes())}.${z(t.getSeconds())}.jpg` }; shoot([...Array(cur.shots).keys()]); };
+  photo = { id: crypto.randomUUID(), time: +t, name: `LapitBooth ${t.getFullYear()}-${z(t.getMonth() + 1)}-${z(t.getDate())} ${z(t.getHours())}.${z(t.getMinutes())}.${z(t.getSeconds())}.jpg` }; shoot([...Array(cur.shots).keys()]); };
 $('cancel').onclick = () => { run++; waiting = null; $('count').textContent = $('shotno').textContent = ''; $('flash').classList.remove('hold'); shotNow = 0; home(); };
 
 /* review */
@@ -265,7 +274,7 @@ let csv; $('leads').onclick = async () => {
 $('settings').addEventListener('close', () => queued = null);
 $('secs').value = cfg.secs; $('secs').onchange = () => { cfg.secs = $('secs').value; keep(); };
 for (const k of ['mirror', 'sound']) { $(k).checked = cfg[k]; $(k).onchange = () => { cfg[k] = $(k).checked; keep(); sync(); }; }
-for (const k of ['event', 'host', 'tagline', 'phone', 'email', 'link']) { $(k).value = cfg[k]; $(k).oninput = () => { cfg[k] = $(k).value.trim(); keep(); }; }
+for (const k of ['event', 'host', 'tagline', 'phone', 'email', 'link']) { $(k).value = cfg[k]; $(k).oninput = () => { cfg[k] = $(k).value.trim(); keep(); if (k === 'event') title(); }; }
 $('link').onchange = () => { if (cfg.link && !/^https?:\/\//i.test(cfg.link)) { cfg.link = 'https://' + cfg.link; $('link').value = cfg.link; keep(); } };
 $('settings').addEventListener('close', push);
 $('preview').onclick = () => { $('peekFrame').src = 'get.html?' + Date.now() + '#preview'; $('peek').showModal(); };

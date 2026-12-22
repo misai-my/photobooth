@@ -1,0 +1,13 @@
+/* the arrow sits exactly where the iPad's camera is */
+.camside #look{display:none;position:fixed;z-index:6;pointer-events:none;margin:0;gap:0;text-align:center}
+.camside #look .arrow{position:absolute;width:92px;height:101px;display:block}.camside #look svg{width:100%;height:100%;display:block;animation:camup .7s ease-in-out infinite alternate}
+.camside #look b{position:absolute;line-height:1;white-space:nowrap}
+.camside[data-side=top] #look{top:env(safe-area-inset-top);left:0;right:0;height:158px}.camside[data-side=top] .arrow{top:12px;left:50%;margin-left:-46px}.camside[data-side=top] #look b{left:0;right:0;top:119px;font-size:36px}
+.camside[data-side=bottom] #look{top:auto;bottom:env(safe-area-inset-bottom);left:0;right:0;height:158px}.camside[data-side=bottom] .arrow{bottom:12px;left:50%;margin-left:-46px;transform:rotate(180deg)}.camside[data-side=bottom] #look b{left:0;right:0;bottom:119px;font-size:36px}
+.camside[data-side=left] #look,.camside[data-side=right] #look{top:0;bottom:0;width:150px}.camside[data-side=left] #look{left:env(safe-area-inset-left);right:auto}.camside[data-side=right] #look{right:env(safe-area-inset-right);left:auto}
+.camside[data-side=left] .arrow{left:10px;top:50%;margin-top:-50px;transform:rotate(-90deg)}.camside[data-side=right] .arrow{right:10px;top:50%;margin-top:-50px;transform:rotate(90deg)}
+.camside[data-side=left] #look b,.camside[data-side=right] #look b{left:8px;right:8px;top:50%;margin-top:62px;font-size:27px;white-space:normal}
+@keyframes camup{to{transform:translateY(-8px)}}@media (prefers-reduced-motion:reduce){.camside #look svg{animation:none}}
+#camAsk{position:fixed;top:0;left:0;right:0;bottom:0;z-index:50;background:#fff6e6;color:#231512;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:700;text-align:center}#camAsk p{max-width:420px;line-height:1.15;padding:0 20px}
+#camAsk button{position:absolute;width:130px;height:130px;min-height:0;padding:16px;background:#d5301c;border:0;border-radius:28px;box-shadow:none}#camAsk svg{width:100%;height:100%;fill:#ffc94a}
+#camAsk .top{top:24px;left:50%;margin-left:-65px}#camAsk .bottom{bottom:24px;left:50%;margin-left:-65px;transform:rotate(180deg)}#camAsk .left{left:24px;top:50%;margin-top:-65px;transform:rotate(-90deg)}#camAsk .right{right:24px;top:50%;margin-top:-65px;transform:rotate(90deg)}

@@ -27,7 +27,7 @@ async function openCam() {
 $('go').onclick = async () => { if (await openCam()) begin(); };
 function begin() {
   if (location.hash.startsWith('#c1.')) { const t = location.hash.slice(1); history.replaceState(null, '', location.pathname); return answerScan(t); }
-  if (key) { joinRelay(); say('wait', 'Looking for the iPad', 'Open Photobooth on the iPad. If they don\'t connect, scan the code again.'); hello(); } else scan();
+  if (key) { joinRelay(); say('wait', 'Looking for the iPad', 'Open LapitBooth on the iPad. If they don\'t connect, scan the code again.'); hello(); } else scan();
 }
 function scan() { clearTimeout(helloT); stopScan?.(); say('scan', 'Point at the code on the iPad', 'On the iPad, tap Connect iPhone.'); stopScan = scanner($('video'), 'c1.', answerScan); }
 $('again').onclick = scan;

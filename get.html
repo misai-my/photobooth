@@ -24,8 +24,9 @@ button:disabled{opacity:.5}#save{background:var(--red);font-size:23px;min-height
 form{display:grid;gap:14px;padding:0 24px 24px}form h3{font-size:20px;line-height:1.2}label{display:grid;gap:5px;font-weight:600}
 input{font:500 17px Bricolage,system-ui,sans-serif;min-height:50px;width:100%;padding:0 14px;border:1.5px solid #a58d83;border-radius:8px;background:#fff;color:var(--ink)}
 small{font-size:14px;line-height:1.45;color:var(--soft)}:focus-visible{outline:3px solid #2768d8;outline-offset:2px}
+.top .by{display:flex;align-items:center;justify-content:center;gap:.4em;line-height:1;font-size:22px;margin-top:14px}.by img{display:block;height:1.75em}.top .by.big{font-size:32px;margin-top:8px}
 </style></head>
-<body><header class="top"><h1 id="biz">Photobooth</h1><p id="event" hidden></p></header>
+<body><header class="top"><h1 id="event" hidden></h1><p class="by big"><span hidden>by</span><img src="logo-light.svg" alt="LapitBooth"></p></header>
 <main>
   <div id="wait" role="status"><b id="title">Getting your photo…</b><span id="msg"></span></div>
   <img id="photo" alt="Your photobooth picture" hidden>
@@ -48,14 +49,14 @@ let tries=0,file,info={};
 const say=(t,m='')=>{$('wait').hidden=false;$('title').textContent=t;$('msg').textContent=m};
 function brand(d){
   info=d;const c=d.card||{},host=c.host||d.host||'';
-  if(host)$('biz').textContent=host;document.querySelectorAll('.host').forEach(e=>e.textContent=host||'The booth host');
-  $('event').textContent=d.event||'';$('event').hidden=!d.event;document.title=host?'Your photo from '+host:'Your photo';
-  $('name2').textContent=host||'Photobooth';$('tagline').textContent=c.tagline||'';$('tagline').hidden=!c.tagline;
+  document.querySelectorAll('.host').forEach(e=>e.textContent=host||'The booth host');
+  $('event').textContent=d.event||'';$('event').hidden=!d.event;const by=document.querySelector('.by');by.classList.toggle('big',!d.event);by.firstChild.hidden=!d.event;document.title='Your photo from '+(d.event||'LapitBooth');
+  $('name2').textContent=host||'LapitBooth';$('tagline').textContent=c.tagline||'';$('tagline').hidden=!c.tagline;
   const rows=[];if(c.phone)rows.push([c.phone,'tel:'+c.phone.replace(/[^\d+]/g,'')]);if(c.email)rows.push([c.email,'mailto:'+c.email]);
   if(/^https?:\/\//i.test(c.link||''))rows.push([c.link.replace(/^https?:\/\/(www\.)?/i,'').replace(/\/$/,''),c.link]);
   $('lines').replaceChildren(...rows.map(([t,h])=>{const l=document.createElement('li'),a=document.createElement('a');a.textContent=t;a.href=h;if(/^http/i.test(h)){a.target='_blank';a.rel='noopener'}l.append(a);return l}));
   $('vcf').hidden=!(host&&(c.phone||c.email));$('card').hidden=$('gone').hidden=false}
-async function show(url){const b=await(await fetch(url)).blob();if(!b.type.startsWith('image/'))throw 0;file=new File([b],'photobooth.jpg',{type:'image/jpeg'});$('photo').src=URL.createObjectURL(b);await $('photo').decode().catch(()=>{});$('wait').hidden=true;$('photo').hidden=$('save').hidden=$('hint').hidden=false}
+async function show(url){const b=await(await fetch(url)).blob();if(!b.type.startsWith('image/'))throw 0;file=new File([b],'LapitBooth photo.jpg',{type:'image/jpeg'});$('photo').src=URL.createObjectURL(b);await $('photo').decode().catch(()=>{});$('wait').hidden=true;$('photo').hidden=$('save').hidden=$('hint').hidden=false}
 async function load(){
   if(id==='preview'){const c=JSON.parse(localStorage.booth||'{}');brand({event:c.event,card:c});return show('designs/classic-strip.png')}
   if(!/^[0-9a-f-]{36}$/.test(id))return say('This link is incomplete','Scan the code on the booth again.');

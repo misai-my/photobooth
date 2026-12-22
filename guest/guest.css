@@ -37,3 +37,27 @@ fieldset{margin-bottom:14px}#settings #designs{display:flex;overflow-x:auto;over
 @media (prefers-reduced-motion:reduce){#look svg{animation:none}}
 .ico{vertical-align:-5px;color:#1a6fe0}
 footer{gap:12px}#noQR{background:#ffc94a;border:0;color:#231512;min-height:48px}#take #setQR{background:#ffc94a;border:0;color:#231512}
+
+/* the event name is the headline, "by LapitBooth" signs it */
+.by{display:flex;align-items:center;justify-content:center;gap:.4em;font-weight:600;line-height:1}.by img{display:block;height:1.75em;width:auto}
+body[data-screen=home]{background:var(--cream)}
+[data-screen=home] #bar{display:block;position:relative;flex:none;text-align:center;background:repeating-linear-gradient(90deg,#8f190c 0,#d5301c 20px,#e2452f 34px,#d5301c 48px,#8f190c 68px);padding-bottom:clamp(20px,3vh,34px)}
+[data-screen=home] #bar::after{content:"";position:absolute;left:0;right:0;bottom:-15px;height:30px;background:radial-gradient(circle at 30px 15px,var(--gold) 14.4px,#0000 15px) -30px 0/60px 30px}
+#tools{display:flex;justify-content:flex-end;gap:8px;min-height:44px}#tools button{min-height:44px;font-size:14px;padding:0 14px}
+#bar{padding-top:calc(12px + env(safe-area-inset-top))}
+#homeTitle{color:var(--cream);font-size:clamp(38px,7vw,86px);line-height:1;letter-spacing:-.015em;text-wrap:balance;max-width:16em;margin:0 auto;padding:0 8px}#homeTitle.long{font-size:clamp(32px,5vw,62px)}
+#bar .by{color:var(--cream);font-size:clamp(20px,2.7vw,32px);margin-top:.45em}
+.noevent #homeTitle{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.noevent .by span{display:none}.noevent #bar .by{font-size:clamp(34px,6.4vw,74px);margin-top:0}.noevent #signName{display:none}
+[data-screen=home] #stage{padding-top:22px}[data-screen=home] #cam{box-shadow:0 12px 34px #6b3a1f40}
+#nocam{color:#231512}#nocam p{color:#6b514a}#nocam .big{background:#d5301c;color:#fff}#nocam .ghost{border-color:#a58d83;color:#231512}
+#start{background:#d5301c;color:#fff;box-shadow:0 8px 0 #8f190c,0 16px 30px #6b3a1f33}#start:active:not(:disabled){box-shadow:0 2px 0 #8f190c}
+[data-screen=shoot] #bar{display:none}.lookup[data-screen=shoot] #bar{display:block}[data-screen=shoot] #stage{padding-top:env(safe-area-inset-top)}
+#sign{border-top:2px solid #ecd9bd;padding-top:clamp(8px,1.4vh,14px);display:grid;gap:5px}#sign b{font-size:18px;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#sign .by{font-size:15px}
+@media (max-height:700px){#sign{display:none}}
+@media (orientation:portrait){#take{grid-template-rows:1fr auto auto auto auto auto 1fr}#sign{align-self:start}#sign .by{justify-content:flex-start}}
+
+#camSet{display:block;margin-bottom:12px}
+.camside.lookup[data-screen=shoot] #bar{display:none}
+.camside[data-side=top][data-screen=shoot]{padding-top:calc(158px + env(safe-area-inset-top))}.camside[data-side=bottom][data-screen=shoot]{padding-bottom:calc(158px + env(safe-area-inset-bottom))}
+.camside[data-side=left][data-screen=shoot]{padding-left:calc(140px + env(safe-area-inset-left))}.camside[data-side=right][data-screen=shoot]{padding-right:calc(140px + env(safe-area-inset-right))}
+.camside[data-screen=shoot] footer{padding-bottom:12px}

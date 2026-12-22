@@ -1,14 +1,15 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#141a19"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><link rel="stylesheet" href="style.css"><title>Photobooth</title><meta name="apple-mobile-web-app-title" content="Photobooth"><link rel="manifest" href="booth.webmanifest"></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#141a19"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><link rel="stylesheet" href="style.css"><title>LapitBooth Staff</title><meta name="apple-mobile-web-app-title" content="Lapit Staff"><link rel="manifest" href="booth.webmanifest"></head>
 <body data-screen="home">
 <main id="stage">
   <div id="cam" hidden><video id="video" autoplay muted playsinline></video><div id="count" aria-live="assertive"></div><p id="shotno"></p></div>
   <div id="result"></div>
-  <section id="nocam"><h2 id="nocamTitle">Connect your iPhone</h2><p id="why">The iPhone takes the photos. This iPad shows the booth.</p>
+  <section id="nocam"><div class="ev"><b class="evName"></b><p class="by"><span>by</span><img src="logo-light.svg" alt="LapitBooth"></p></div><h2 id="nocamTitle">Connect your iPhone</h2><p id="why">The iPhone takes the photos. This iPad shows the booth.</p>
     <button id="pairBtn" class="big">Connect iPhone</button><button id="padBtn" class="ghost">Use this iPad's camera</button><a href="camera.html" class="ghost">This is the iPhone. Open camera mode</a></section>
   <div id="flash"></div>
 </main>
 <aside>
   <section class="home">
+    <div class="ev"><b class="evName"></b><p class="by"><span>by</span><img src="logo-red.svg" alt="LapitBooth"></p></div>
     <header><h1 id="homeTitle">Pick a design</h1><button id="settingsBtn" class="quiet">Settings</button></header>
     <button id="status" class="status" hidden></button>
     <div id="designs" role="radiogroup" aria-label="Designs"></div><div id="locked" hidden></div>

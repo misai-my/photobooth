@@ -100,6 +100,8 @@ async function loadDesigns() {
     for (const n of ['postcard', 'two-strips', 'classic-strip']) try { const data = await (await fetch(`designs/${n}.png`)).arrayBuffer(), d = await readDesign(n, data); await store.put('designs', { id: n, name: n.replace('-', ' '), data, thumb: thumbOf(d), shots: d.shots, time: Date.now() }); } catch (e) { console.error(e); }
     localStorage.seeded = 1; list = await store.all('designs');
   }
+  const old = list.find(d => d.id === 'classic-strip'); // the starter strip now carries the LapitBooth name
+  if (old && old.brand !== 1) try { const data = await (await fetch('designs/classic-strip.png')).arrayBuffer(), d = await readDesign('classic strip', data); Object.assign(old, { data, thumb: thumbOf(d), shots: d.shots, brand: 1 }); await store.put('designs', old); } catch (e) { console.error(e); }
   list.sort((a, b) => b.time - a.time); if (cfg.lock && !list.some(d => d.id === cfg.lock)) { cfg.lock = ''; keep(); }
   await pick(list.find(d => d.id === (cfg.lock || cfg.design)) || list[0]);
 }
@@ -107,9 +109,10 @@ async function pick(row) {
   cur = null; if (row) { cur = await readDesign(row.name, row.data); cur.id = row.id; if (cur.canTwin && row.id in cfg.twins) setTwin(cur, cfg.twins[row.id]); cfg.design = row.id; keep(); }
   shotNow = 0; $('twinRow').hidden = !cur?.canTwin || !!cfg.lock; $('twin').checked = !!cur?.twin; drawDesigns(); fit(); sync();
 }
+function title() { document.querySelectorAll('.evName').forEach(e => e.textContent = cfg.event); document.body.classList.toggle('noevent', !cfg.event); }
 function drawDesigns() {
   const on = !!cfg.lock && !!cur; // one design for the whole event: show it, hide the picker
-  $('homeTitle').textContent = on ? cfg.event || 'Ready when you are' : 'Pick a design';
+  $('homeTitle').textContent = on ? 'Ready when you are' : 'Pick a design'; title();
   $('designs').hidden = $('add').hidden = on; $('locked').hidden = !on; $('locked').replaceChildren(...(on ? [compose(cur, [], null, 1000)] : []));
   if (on) return;
   $('designs').replaceChildren(...list.map(d => {
@@ -158,7 +161,7 @@ async function shoot(todo) {
   review();
 }
 $('start').onclick = () => { audio ??= new AudioContext(); audio.resume(); shots = []; filter = 'Original'; fresh = true; const t = new Date(), z = n => String(n).padStart(2, '0');
-  photo = { id: crypto.randomUUID(), time: +t, name: `Photobooth ${t.getFullYear()}-${z(t.getMonth() + 1)}-${z(t.getDate())} ${z(t.getHours())}.${z(t.getMinutes())}.${z(t.getSeconds())}.jpg` }; shoot([...Array(cur.shots).keys()]); };
+  photo = { id: crypto.randomUUID(), time: +t, name: `LapitBooth ${t.getFullYear()}-${z(t.getMonth() + 1)}-${z(t.getDate())} ${z(t.getHours())}.${z(t.getMinutes())}.${z(t.getSeconds())}.jpg` }; shoot([...Array(cur.shots).keys()]); };
 $('cancel').onclick = () => { run++; waiting = null; $('count').textContent = $('shotno').textContent = ''; $('flash').classList.remove('hold'); shotNow = 0; if (shots.filter(Boolean).length === cur.shots) review(); else { shots = []; go('home'); sync(); } };
 
 /* review */
@@ -264,7 +267,7 @@ $('settings').addEventListener('close', () => { if (cfg.lock) drawDesigns(); });
 $('settings').addEventListener('close', () => queued = null);
 $('secs').value = cfg.secs; $('secs').onchange = () => { cfg.secs = $('secs').value; keep(); };
 for (const k of ['mirror', 'sound', 'auto']) { $(k).checked = cfg[k]; $(k).onchange = () => { cfg[k] = $(k).checked; keep(); sync(); }; }
-for (const k of ['event', 'host', 'tagline', 'phone', 'email', 'link']) { $(k).value = cfg[k]; $(k).oninput = () => { cfg[k] = $(k).value.trim(); keep(); }; }
+for (const k of ['event', 'host', 'tagline', 'phone', 'email', 'link']) { $(k).value = cfg[k]; $(k).oninput = () => { cfg[k] = $(k).value.trim(); keep(); if (k === 'event') title(); }; }
 $('link').onchange = () => { if (cfg.link && !/^https?:\/\//i.test(cfg.link)) { cfg.link = 'https://' + cfg.link; $('link').value = cfg.link; keep(); } };
 $('settings').addEventListener('close', push);
 $('preview').onclick = () => { $('peekFrame').src = 'get.html?' + Date.now() + '#preview'; $('peek').showModal(); };
