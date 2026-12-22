@@ -36,3 +36,4 @@ fieldset{margin-bottom:14px}#settings #designs{display:flex;overflow-x:auto;over
 #bar{gap:10px}#homeTitle{flex:1}#fullBtn,#homeBtn{flex:none;background:#5f0e0599;border:0;color:#fff;font-size:15px;font-weight:500}:fullscreen #bar{padding-left:84px}:-webkit-full-screen #bar{padding-left:84px}
 @media (prefers-reduced-motion:reduce){#look svg{animation:none}}
 .ico{vertical-align:-5px;color:#1a6fe0}
+footer{gap:12px}#noQR{background:#ffc94a;border:0;color:#231512;min-height:48px}#take #setQR{background:#ffc94a;border:0;color:#231512}

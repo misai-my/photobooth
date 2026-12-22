@@ -8,9 +8,9 @@
   <div id="filling"></div>
   <section id="finish"><div id="result"></div>
     <div id="take"><h2 id="takeTitle">Scan to save your photo</h2><div id="rqr" class="qr"></div><p id="rmsg" role="status"></p>
-      <button id="done" class="big">All done</button><button id="again">Take it again</button><p id="tick"></p></div></section>
+      <button id="setQR" hidden>Staff: set up QR codes</button><button id="done" class="big">All done</button><button id="again">Take it again</button><p id="tick"></p></div></section>
 </main>
-<footer><button id="start" class="big" disabled>Tap to start</button><button id="cancel">Stop</button></footer>
+<footer><button id="noQR" hidden>QR codes are off. Staff: tap here to turn them on</button><button id="start" class="big" disabled>Tap to start</button><button id="cancel">Stop</button></footer>
 <div id="flash"></div>
 <div id="look" aria-hidden="true"><svg viewBox="0 0 100 110" width="100" height="110"><path d="M50 6 92 52H66v52H34V52H8z" fill="#ffc94a" stroke="#231512" stroke-width="5" stroke-linejoin="round"/></svg><b>Look at the camera</b></div>
 <div id="toast" role="alert" hidden></div>
@@ -33,8 +33,9 @@
   <label class="check"><input type="checkbox" id="screenFlash"> Use this iPad's screen as a flash</label>
   <label class="check"><input type="checkbox" id="mirror"> Mirror the live view</label>
   <label class="check"><input type="checkbox" id="sound"> Countdown sounds</label>
-  <fieldset id="onlineSet" hidden><legend>Online photos and leads</legend>
-    <label>Event name<input id="event" maxlength="80" autocomplete="off"></label><label>Your business name<input id="host" maxlength="80" autocomplete="off"></label><label>Short line under your name<input id="tagline" maxlength="100" autocomplete="off" placeholder="Handheld photobooth for parties and events"></label><label>Mobile number for bookings<input id="phone" type="tel" maxlength="30" autocomplete="off"></label><label>Email for bookings<input id="email" type="email" maxlength="100" autocomplete="off"></label><label>Facebook page or website link<input id="link" type="url" inputmode="url" maxlength="200" autocomplete="off"></label><p>Everything here is public. Leave a box empty to keep it off the page.</p>
+  <fieldset id="onlineSet" hidden><legend>QR codes, online photos and leads</legend>
+    <label id="keyRow">Booth key, if you already use the other booth app<input id="keyIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste it here"></label>
+    <label>Event name<input id="event" maxlength="80" autocomplete="off"></label><label>Your business name<input id="host" maxlength="80" autocomplete="off"></label><label>Short line under your name<input id="tagline" maxlength="100" autocomplete="off" placeholder="Handheld photobooth for parties and events"></label><label>Mobile number for bookings<input id="phone" type="tel" maxlength="30" autocomplete="off"></label><label>Email for bookings<input id="email" type="email" maxlength="100" autocomplete="off"></label><label>Facebook page or website link<input id="link" type="url" inputmode="url" maxlength="200" autocomplete="off"></label><p>Guests can see all of this except the booth key. Leave a box empty to keep it off the page.</p>
     <p id="onlineMsg"></p><div class="row"><button id="onlineOn">Turn on</button><button id="preview">Preview guest page</button><button id="leads" hidden>Get leads list</button><button id="copyKey" hidden>Copy booth key</button></div></fieldset>
   <div class="row"><button id="repair">Connect iPhone</button><button id="usePad">Use this iPad's camera</button><button id="help2">Setup guide</button><button id="leaveFull" hidden>Leave full screen</button><button class="close">Done</button></div></dialog>
 <dialog id="peek"><iframe id="peekFrame" title="Guest page preview"></iframe><div class="row"><button class="close">Close preview</button></div></dialog>

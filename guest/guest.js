@@ -80,6 +80,7 @@ function sync() {
   $('why').textContent = paired ? 'One moment. The camera is getting ready.' : 'The iPhone takes the photos. Guests use this iPad to start and to get their QR code.';
   $('status').hidden = cfg.source !== 'phone' || !on; $('status').textContent = 'iPhone connected';
   $('video').classList.toggle('mirror', cfg.mirror);
+  $('noQR').hidden = !!cfg.key || !BOOTH_API || scr() !== 'home';
   if (on !== was) { was = on; fit(); }
 }
 let lost = true;
@@ -172,7 +173,7 @@ function review() { // the finished photo, with the code to save it right beside
   clearInterval(tickT); go('review'); sync(); $('filling').replaceChildren();
   full = compose(cur, shots); $('result').replaceChildren(full); $('tick').textContent = ''; $('again').disabled = true;
   const mine = full, p = photo, on = !!(cfg.key && BOOTH_API); guestId = on ? p.id : '';
-  $('takeTitle').textContent = on ? 'Scan to save your photo' : 'Looking good!'; $('rqr').hidden = !on;
+  $('takeTitle').textContent = on ? 'Scan to save your photo' : 'Looking good!'; $('rqr').hidden = !on; $('setQR').hidden = on;
   if (on) { drawQR($('rqr'), guestUrl(p.id)); note('Uploading…'); } else note('Ask our staff for your photo.');
   saving = saving.then(async () => { if (mine !== full) return;
     let b; try { b = await jpg(mine); const th = canvas(240, Math.round(240 * mine.height / mine.width)); th.getContext('2d').drawImage(mine, 0, 0, th.width, th.height);
@@ -229,14 +230,22 @@ async function push() {
   pushing = false;
 }
 setInterval(push, 20000); addEventListener('online', push);
-function onlineUI() { $('onlineSet').hidden = !BOOTH_API; $('onlineOn').hidden = !!cfg.key; $('leads').hidden = $('copyKey').hidden = !cfg.key; $('onlineMsg').textContent = cfg.key ? 'On. Photos with a guest code go online and are deleted after 30 days.' : 'Guests scan a code and save their photo. They can leave their details if they want to book you.'; }
+function onlineUI() { $('onlineSet').hidden = !BOOTH_API; $('onlineOn').hidden = $('keyRow').hidden = !!cfg.key; $('leads').hidden = $('copyKey').hidden = !cfg.key; $('onlineMsg').textContent = cfg.key ? 'On. Photos with a guest code go online and are deleted after 30 days.' : 'Guests scan a code and save their photo. They can leave their details if they want to book you.'; }
 $('onlineOn').onclick = async () => {
-  if (!$('host').value.trim()) { $('onlineMsg').textContent = 'Add your business name first. It is the headline on the guest page.'; return; }
-  const typed = $('keyIn')?.value.trim(), k = typed || newKey() + newKey();
-  try { const r = await api('claim', { headers: { 'x-booth-key': k } });
-    if (r.ok) { cfg.key = k; keep(); $('keyIn')?.closest('label').remove(); onlineUI(); if (queued) { const q = queued; $('settings').close(); sendGuest(...q); } return; }
-    if (r.status === 409) { $('onlineMsg').textContent = typed ? 'That key does not match. Copy it again from the first iPad.' : 'Another iPad already set this up. Paste its booth key below, then tap Turn on.'; if (!typed && !$('keyIn')) { const l = document.createElement('label'), i = document.createElement('input'); l.textContent = 'Booth key'; i.id = 'keyIn'; i.autocomplete = 'off'; l.append(i); $('onlineMsg').after(l); } }
-    else throw 0; } catch { $('onlineMsg').textContent = 'Could not reach the online service. Check the signal and try again.'; }
+  const typed = $('keyIn').value.trim(), say = m => { $('onlineMsg').textContent = m; };
+  if (!typed && !cfg.host) return say('New here? Add your business name first. If you already use the other booth app, paste its booth key instead.');
+  say('Turning on…'); $('onlineOn').disabled = true;
+  try {
+    const k = typed || newKey() + newKey(), r = await api('claim', { headers: { 'x-booth-key': k } });
+    if (r.ok) {
+      const card = (await r.json()).card || {}; // bring over the saved business card, never replace it with blanks
+      for (const f of ['host', 'tagline', 'phone', 'email', 'link']) if (!cfg[f] && card[f]) { cfg[f] = card[f]; $(f).value = card[f]; }
+      cfg.key = k; $('keyIn').value = ''; keep(); onlineUI(); sync();
+      if (queued) { const q = queued; $('settings').close(); sendGuest(...q); } else if (scr() === 'review' && full) { $('settings').close(); review(); } else say('QR codes are on. Every guest gets one after their photo.');
+    } else if (r.status === 409 || r.status === 400) { say(typed ? 'That key does not match. In the other booth app, open Settings and tap Copy booth key, then paste it again.' : 'The other booth app already set this up. Open it, go to Settings, tap Copy booth key, then paste it in the box above.'); if (!typed) $('keyRow').scrollIntoView({ block: 'center' }); }
+    else throw 0;
+  } catch { say('Could not reach the online service. Check the signal and try again.'); }
+  $('onlineOn').disabled = false;
 };
 $('copyKey').onclick = async () => { try { await navigator.clipboard.writeText(cfg.key); $('onlineMsg').textContent = 'Copied. Keep this key private.'; } catch { toast('Copying was blocked. Try again.'); } };
 let csv; $('leads').onclick = async () => {
@@ -266,6 +275,8 @@ $('fullBtn').onclick = async () => { try { await (root.requestFullscreen ? root.
 $('leaveFull').onclick = () => { $('settings').close(); (document.exitFullscreen || document.webkitExitFullscreen).call(document); };
 for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, fullUI); fullUI();
 const openStaff = () => { $('screenFlash').checked = flashOn(); onlineUI(); $('settings').showModal(); };
+const setupQR = () => { openStaff(); $('onlineSet').scrollIntoView({ block: 'start' }); };
+$('setQR').onclick = $('noQR').onclick = setupQR;
 let holdT; const letGo = () => { clearTimeout(holdT); $('staff').classList.remove('holding'); };
 $('staff').addEventListener('pointerdown', () => { $('staff').classList.add('holding'); holdT = setTimeout(() => { letGo(); openStaff(); }, 1500); });
 for (const e of ['pointerup', 'pointerleave', 'pointercancel']) $('staff').addEventListener(e, letGo);
