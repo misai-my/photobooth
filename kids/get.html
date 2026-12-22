@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Your Star Booth photo</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#fff6ba"><link rel="icon" href="icon.png">
+<style>@font-face{font-family:Fredoka;src:url(font.woff2) format("woff2");font-weight:300 700}*{box-sizing:border-box;margin:0}body{min-height:100vh;font:500 19px/1.4 Fredoka,sans-serif;color:#6b2740;background:#fffbe0 url(bg.svg) center top/620px auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:26px 18px;text-align:center}h1{font-size:40px;font-weight:700;color:#e2577f;line-height:1.1;margin-bottom:18px;text-shadow:0 3px 0 #fff,0 -2px 0 #fff,3px 0 0 #fff,-3px 0 0 #fff}img{width:100%;max-width:min(400px,44vh);border-radius:18px;border:7px solid #fff;box-shadow:0 8px 0 #f0dc86;display:block}button{font:inherit;font-size:28px;font-weight:700;color:#6b2740;background:#ff94b1;border:0;border-radius:99px;padding:13px 44px;box-shadow:0 6px 0 #e2718f;margin:28px 0 16px}button:focus-visible{outline:4px solid #4d86e0;outline-offset:3px}p{background:#fff;border-radius:18px;padding:8px 18px;max-width:420px}[hidden]{display:none!important}</style></head><body>
+<h1 id="t">Getting your photo…</h1><img id="i" alt="Your Star Booth photo" hidden><button id="b" hidden>Save photo</button><p id="m" hidden></p>
+<script>
+var API = window.KIDS_API || 'https://gkugecflfddkpitlrmws.supabase.co/functions/v1/photobooth-kids', $ = function (i) { return document.getElementById(i); }, blob;
+function say(t, m) { $('t').textContent = t; $('m').textContent = m; $('m').hidden = !m; }
+(async function () {
+  try {
+    var r = await fetch(API + '?a=info', { method: 'POST', body: JSON.stringify({ id: location.hash.slice(1) }) });
+    if (r.status === 404) return say('This photo has gone', 'Photos stay online for 7 days.');
+    if (!r.ok) throw 0; var d = await r.json(); $('i').src = d.url; $('i').hidden = false; $('b').hidden = false; say('Here is your photo!', 'It stays online for 7 days, so save it now.');
+    try { blob = await (await fetch(d.url)).blob(); } catch (e) {}
+  } catch (e) { say('It did not load', 'Check your internet, then open the code again.'); }
+})();
+$('b').onclick = function () {
+  var n = 'Star Booth photo.jpg', f = null; try { f = blob && new File([blob], n, { type: 'image/jpeg' }); } catch (e) {}
+  if (f && /iPhone|iPad|Android|Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 0 && navigator.canShare && navigator.canShare({ files: [f] })) return navigator.share({ files: [f] }).catch(function () {});
+  if (blob && !/iPhone|iPad/.test(navigator.userAgent)) { var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = n; a.click(); return; }
+  $('m').textContent = 'Press and hold the photo, then tap Save to Photos.';
+};
+</script></body></html>
