@@ -1,0 +1,78 @@
+const $ = id => document.getElementById(id);
+let stream, pc, dc, relay, key = localStorage.camKey || '', stopScan, last = 0, backoff = 3000, helloT, lens = localStorage.lens || '';
+function say(state, title, msg) { document.body.dataset.state = state; $('title').textContent = title; $('msg').textContent = msg; $('go').hidden = state !== 'intro'; $('again').hidden = !['wait', 'on'].includes(state); if (state !== 'answer') $('qr').hidden = true; }
+const connected = () => dc?.readyState === 'open' && Date.now() - last < 7000;
+
+async function openCam() {
+  stream?.getTracks().forEach(t => t.stop());
+  const size = { width: { ideal: 1920 }, height: { ideal: 1080 }, frameRate: { ideal: 30 } };
+  try { stream = await navigator.mediaDevices.getUserMedia({ video: { ...size, ...(lens ? { deviceId: { exact: lens } } : { facingMode: { ideal: 'environment' } }) }, audio: false }); }
+  catch (e) { if (lens) { lens = ''; delete localStorage.lens; return openCam(); }
+    say('intro', 'The camera did not open', e.name === 'NotAllowedError' ? 'Allow camera access when asked. If it was turned off, open Settings, Apps, Safari, Camera and choose Ask or Allow.' : 'Close other apps that use the camera, then try again.'); return false; }
+  $('video').srcObject = stream; await $('video').play().catch(() => {});
+  const t = stream.getVideoTracks()[0]; pc?.getSenders().find(s => s.track?.kind === 'video')?.replaceTrack(t); return true;
+}
+$('go').onclick = async () => { if (await openCam()) begin(); };
+function begin() {
+  if (location.hash.startsWith('#c1.')) { const t = location.hash.slice(1); history.replaceState(null, '', location.pathname); return answerScan(t); }
+  if (key) { joinRelay(); say('wait', 'Looking for the iPad', 'Open Photobooth on the iPad. If they don\'t connect, scan the code again.'); hello(); } else scan();
+}
+function scan() { clearTimeout(helloT); stopScan?.(); say('scan', 'Point at the code on the iPad', 'On the iPad, tap Connect iPhone.'); stopScan = scanner($('video'), 'c1.', answerScan); }
+$('again').onclick = scan;
+function joinRelay() { relay?.close(); relay = new Relay(key, 'phone', async m => {
+  if (m.t === 'offer' && !connected()) { try { relay.send({ t: 'answer', c: await answer(m.c) }); } catch {} }
+  if (m.t === 'here' && !connected()) { backoff = 3000; hello(); } }); }
+function hello() { clearTimeout(helloT); if (connected() || !key) return; relay?.send({ t: 'hello' }); helloT = setTimeout(hello, backoff); backoff = Math.min(backoff * 2, 60000); }
+
+async function answerScan(t) {
+  stopScan?.(); clearTimeout(helloT);
+  const [, k, ...rest] = t.split('.');
+  try {
+    if (k !== key || !relay) { key = k; localStorage.camKey = k; joinRelay(); }
+    const a = await answer(rest.join('.')); drawQR($('qr'), a); $('qr').hidden = false;
+    say('answer', 'Connecting…', 'If this takes more than a few seconds, tap "No internet?" on the iPad and show it this code.'); $('again').hidden = false;
+    relay.send({ t: 'answer', c: a });
+  } catch { say('wait', 'That code did not work', 'Tap Connect iPhone on the iPad again for a fresh code.'); }
+}
+async function answer(offer) {
+  pc?.close(); const me = pc = newPC(); dc = null;
+  me.ondatachannel = e => { dc = e.channel; dc.binaryType = 'arraybuffer'; dc.onopen = ready; if (dc.readyState === 'open') ready(); dc.onmessage = onMsg; };
+  await me.setRemoteDescription(unpack(offer, 'offer')); await me.setLocalDescription(await me.createAnswer()); await gathered(me);
+  return `a1.${offer.split('~')[0]}~${pack(me.localDescription.sdp)}`;
+}
+const tell = o => { if (dc?.readyState === 'open') dc.send(JSON.stringify(o)); };
+async function ready() {
+  if (dc.started) return; dc.started = true; last = Date.now(); clearTimeout(helloT); backoff = 3000;
+  say('on', 'Connected', 'Point this at your guests and keep this screen open.');
+  const s = pc.addTrack(stream.getVideoTracks()[0], stream), p = s.getParameters();
+  if (p.encodings?.[0]) { Object.assign(p.encodings[0], { maxBitrate: 2500000, scaleResolutionDownBy: 2, maxFramerate: 24 }); s.setParameters(p).catch(() => {}); }
+  await pc.setLocalDescription(await pc.createOffer()); tell({ t: 'sdp', d: pc.localDescription }); info();
+}
+async function info() {
+  const t = stream.getVideoTracks()[0], cams = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+  tell({ t: 'info', torch: !!t.getCapabilities?.().torch, lens: t.getSettings().deviceId, cams: cams.map((c, i) => [c.deviceId, c.label || `Camera ${i + 1}`]) });
+}
+async function onMsg(e) {
+  last = Date.now(); const m = JSON.parse(e.data);
+  if (m.t === 'ping') tell({ t: 'pong' });
+  if (m.t === 'sdp') pc.setRemoteDescription(m.d);
+  if (m.t === 'torch') stream.getVideoTracks()[0].applyConstraints({ advanced: [{ torch: m.on }] }).catch(() => {});
+  if (m.t === 'lens') { lens = m.id; localStorage.lens = lens; await openCam(); info(); }
+  if (m.t === 'shoot') shoot(m.n);
+}
+async function shoot(n) {
+  const v = $('video'), c = document.createElement('canvas'), out = dc; c.width = v.videoWidth; c.height = v.videoHeight; c.getContext('2d').drawImage(v, 0, 0);
+  $('flash').classList.remove('go'); void $('flash').offsetWidth; $('flash').classList.add('go');
+  const b = await (await new Promise(r => c.toBlob(r, 'image/jpeg', .93))).arrayBuffer();
+  tell({ t: 'photo', n, size: b.byteLength }); out.bufferedAmountLowThreshold = 262144;
+  try { for (let i = 0; i < b.byteLength; i += 16384) {
+    if (out.bufferedAmount > 1048576) await new Promise((r, x) => { out.addEventListener('bufferedamountlow', r, { once: true }); out.addEventListener('close', x, { once: true }); });
+    out.send(b.slice(i, i + 16384));
+  } } catch {}
+}
+let wasOn = false;
+setInterval(() => { const c = connected(); if (wasOn && !c) { say('wait', 'Connection lost', 'Reconnecting. Stay close to the iPad.'); backoff = 3000; hello(); } wasOn = c; }, 1500);
+document.addEventListener('visibilitychange', async () => { if (document.hidden || !stream) return;
+  const t = stream.getVideoTracks()[0]; if (t.readyState !== 'live' || t.muted) await openCam(); else $('video').play().catch(() => {});
+  if (!connected() && key) { relay?.listen?.(); backoff = 3000; hello(); } });
+if (key || location.hash.startsWith('#c1.')) $('msg').textContent = 'Turn on Personal Hotspot, then open the camera. It will look for your iPad.';
