@@ -170,7 +170,7 @@ async function shoot(todo) {
   review();
 }
 $('start').onclick = () => { audio ??= new AudioContext(); audio.resume(); shots = []; const t = new Date(), z = n => String(n).padStart(2, '0');
-  photo = { id: crypto.randomUUID(), time: +t, name: `LapitBooth ${t.getFullYear()}-${z(t.getMonth() + 1)}-${z(t.getDate())} ${z(t.getHours())}.${z(t.getMinutes())}.${z(t.getSeconds())}.jpg` }; shoot([...Array(cur.shots).keys()]); };
+  photo = { id: crypto.randomUUID(), time: +t, event: cfg.event, name: `LapitBooth ${t.getFullYear()}-${z(t.getMonth() + 1)}-${z(t.getDate())} ${z(t.getHours())}.${z(t.getMinutes())}.${z(t.getSeconds())}.jpg` }; shoot([...Array(cur.shots).keys()]); };
 $('cancel').onclick = () => { run++; waiting = null; $('count').textContent = $('shotno').textContent = ''; $('flash').classList.remove('hold'); shotNow = 0; home(); };
 
 /* review */
@@ -204,15 +204,9 @@ async function shareFiles(files) {
 }
 
 /* gallery */
-let rows = [], open1, sheet;
+let open1, sheet;
 const asFile = r => new File([r.data], r.name, { type: 'image/jpeg' });
-async function gallery() {
-  rows = (await store.all('photos')).sort((a, b) => b.time - a.time); const n = rows.filter(r => !r.saved).length;
-  $('galMsg').textContent = rows.length ? 'Save them to the Photos app after each event, so you have a second copy.' : 'Photos you take will show up here.'; $('saveNew').hidden = !n; $('saveNew').textContent = n > 20 ? `Save the next 20 of ${n} new photos` : `Save ${n} new photo${n > 1 ? 's' : ''}`;
-  $('grid').replaceChildren(...rows.map(r => { const b = document.createElement('button'), i = new Image(); i.src = r.thumb; i.alt = r.name; i.loading = 'lazy'; b.append(i); b.onclick = () => { open1 = r; sheet = null; createImageBitmap(asFile(r)).then(async m => { const c = canvas(m.width, m.height); c.getContext('2d').drawImage(m, 0, 0); const p = forPrint(c); if (p !== c && open1 === r) sheet = new File([await jpg(p)], r.name, { type: 'image/jpeg' }); }); const im = new Image(); im.src = URL.createObjectURL(asFile(r)); im.onload = () => URL.revokeObjectURL(im.src); im.alt = r.name; $('oneImg').replaceChildren(im); $('oneSend').hidden = !BOOTH_API; $('oneDel').textContent = 'Delete'; $('one').showModal(); }; return b; }));
-}
-$('galleryBtn').onclick = async () => { await gallery(); $('gallery').showModal(); };
-$('saveNew').onclick = async () => { const b = rows.filter(r => !r.saved).slice(-20); if (await shareFiles(b.map(asFile))) { for (const r of b) await store.put('photos', { ...r, saved: true }); gallery(); } };
+async function openOne(m) { const r = await store.get('photos', m.id); if (!r) return gallery(); open1 = r; sheet = null; createImageBitmap(asFile(r)).then(async m => { const c = canvas(m.width, m.height); c.getContext('2d').drawImage(m, 0, 0); const p = forPrint(c); if (p !== c && open1 === r) sheet = new File([await jpg(p)], r.name, { type: 'image/jpeg' }); }); const im = new Image(); im.src = URL.createObjectURL(asFile(r)); im.onload = () => URL.revokeObjectURL(im.src); im.alt = r.name; $('oneImg').replaceChildren(im); $('oneSend').hidden = !BOOTH_API; $('oneDel').textContent = 'Delete'; $('one').showModal(); }
 $('oneShare').onclick = () => shareFiles([asFile(open1)]); $('onePrint').onclick = () => shareFiles([sheet || asFile(open1)]); $('oneSend').onclick = () => { $('one').close(); sendGuest(open1.id, new Blob([open1.data])); };
 $('oneDel').onclick = async () => { if ($('oneDel').textContent === 'Delete') { $('oneDel').textContent = 'Tap again to delete'; return; } await store.del('photos', open1.id); $('one').close(); gallery(); };
 
