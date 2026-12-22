@@ -15,11 +15,24 @@ footer{padding:0 24px calc(24px + env(safe-area-inset-bottom));display:grid;just
 [data-screen=shoot] #stage{grid-template-columns:minmax(0,1fr) minmax(0,24vw)}[data-screen=shoot] #filling{display:grid;height:100%;padding:26px 24px 26px 0}
 .lit[data-screen=shoot]{background:#fff}.lit[data-screen=shoot] #homeTitle{color:#231512;text-shadow:none}.lit[data-screen=shoot] #cancel{color:#231512;border-color:#c9b9ae}.lit[data-screen=shoot] #cam{box-shadow:none}
 #count{color:#fff}
-[data-screen=review] #cam{display:none}[data-screen=review] #finish{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) minmax(0,1fr);gap:28px;position:absolute;inset:20px 28px calc(28px + env(safe-area-inset-bottom));align-items:center}
-[data-screen=review] #result{position:static;height:100%}#result canvas{border:10px solid #fff;box-shadow:0 18px 50px #3b0a03b3}
-#take{background:var(--cream);color:#231512;border-radius:20px;padding:26px;display:grid;gap:12px;text-align:center;max-width:480px;width:100%;justify-self:center;max-height:100%;overflow-y:auto}
-#take h2{font-size:clamp(28px,3.4vw,40px);line-height:1.05;font-weight:800}#take .qr canvas{width:min(100%,40vh,340px);margin-bottom:0}#rmsg{font-weight:600;min-height:24px}#tick{font-size:15px;color:#6b514a;min-height:21px}#take #again{background:none}
+/* the result: the photo gets all the room, the code sits in a compact panel, nothing scrolls */
+[data-screen=review] #cam,[data-screen=review] #bar{display:none}
+[data-screen=review] #finish{display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr) clamp(270px,30vw,380px);gap:clamp(14px,2.4vw,30px);position:absolute;inset:calc(18px + env(safe-area-inset-top)) calc(22px + env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) calc(22px + env(safe-area-inset-left));align-items:center}
+[data-screen=review] #result{position:static;height:100%;min-width:0}#result canvas{border:8px solid #fff;box-shadow:0 14px 40px #3b0a03b3}
+#take{background:var(--cream);color:#231512;border-radius:20px;padding:clamp(14px,2.4vh,26px);display:grid;gap:clamp(6px,1.4vh,12px);text-align:center;width:100%;max-height:100%}
+#take h2{font-size:clamp(24px,2.7vw,36px);line-height:1.05;font-weight:800;margin:0}#take .qr canvas{width:min(100%,42vh,330px);margin:0 auto}
+#rmsg{font-weight:600}#tick{font-size:15px;color:#6b514a}#tick:empty{display:none}#take #again{background:none}#take .big{min-height:clamp(52px,9vh,72px)}
 fieldset{margin-bottom:14px}#settings #designs{display:flex;overflow-x:auto;overflow-y:hidden;padding-bottom:6px}#settings .card{flex:0 0 130px}#settings .card>button:first-child{height:150px}
 #settings #status{padding:10px 14px;border-radius:8px;text-align:center;font-weight:600}
 @media (orientation:portrait){[data-screen=shoot] #stage{grid-template:minmax(0,1fr) minmax(0,22vh)/minmax(0,1fr)}[data-screen=shoot] #filling{padding:0 24px 10px;width:100%}
- [data-screen=review] #finish{grid-template:minmax(0,1fr) auto/minmax(0,1fr);gap:18px}#take .qr canvas{width:min(100%,27vh,320px)}#take{padding:20px}}
+ [data-screen=review] #finish{grid-template:minmax(0,1fr) auto/minmax(0,1fr);gap:16px}
+ #take{grid-template-columns:auto minmax(0,1fr);grid-template-rows:1fr auto auto auto auto 1fr;column-gap:22px;text-align:left;align-items:center;padding:16px}#take .qr{grid-column:1;grid-row:1/-1}#take>*:not(.qr){grid-column:2}
+ #take h2{align-self:end;font-size:clamp(24px,4.2vw,38px)}#take .qr canvas{width:clamp(150px,22vh,250px)}#tick{align-self:start}#take .qr[hidden]~*,#take:has(.qr[hidden])>*{grid-column:1/-1}}
+/* arrow to the iPhone, which sits above this iPad */
+#look{display:none;position:fixed;z-index:6;top:calc(10px + env(safe-area-inset-top));left:0;right:0;justify-content:center;align-items:center;gap:16px;pointer-events:none}
+#look svg{height:clamp(64px,11vh,104px);width:auto;animation:up .7s ease-in-out infinite alternate}#look b{font-size:clamp(28px,4.6vw,50px);line-height:1;font-weight:800;color:#fff;text-shadow:0 3px 0 #5f0e05,0 4px 16px #0008}
+.lit #look b{color:#231512;text-shadow:none}@keyframes up{to{transform:translateY(-8px)}}
+.lookup[data-screen=shoot] #look{display:flex}.lookup[data-screen=shoot] #bar{visibility:hidden;height:calc(clamp(64px,11vh,104px) + 18px + env(safe-area-inset-top));padding-bottom:0}
+#bar{gap:10px}#homeTitle{flex:1}#fullBtn,#homeBtn{flex:none;background:#5f0e0599;border:0;color:#fff;font-size:15px;font-weight:500}:fullscreen #bar{padding-left:84px}:-webkit-full-screen #bar{padding-left:84px}
+@media (prefers-reduced-motion:reduce){#look svg{animation:none}}
+.ico{vertical-align:-5px;color:#1a6fe0}

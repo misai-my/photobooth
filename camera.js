@@ -1,6 +1,6 @@
-const $ = id => document.getElementById(id);
+const $ = id => document.getElementById(id), onHome = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 let stream, pc, dc, relay, key = localStorage.camKey || '', stopScan, last = 0, backoff = 3000, helloT, lens = localStorage.lens || '';
-function say(state, title, msg) { document.body.dataset.state = state; $('title').textContent = title; $('msg').textContent = msg; $('go').hidden = state !== 'intro'; $('again').hidden = !['wait', 'on'].includes(state); if (state !== 'answer') $('qr').hidden = true; }
+function say(state, title, msg) { document.body.dataset.state = state; $('title').textContent = title; $('msg').textContent = msg; $('go').hidden = state !== 'intro'; $('homeBtn').hidden = onHome || state !== 'intro'; $('again').hidden = !['wait', 'on'].includes(state); if (state !== 'answer') $('qr').hidden = true; }
 const connected = () => dc?.readyState === 'open' && Date.now() - last < 7000;
 
 async function openCam() {
@@ -76,3 +76,4 @@ document.addEventListener('visibilitychange', async () => { if (document.hidden 
   const t = stream.getVideoTracks()[0]; if (t.readyState !== 'live' || t.muted) await openCam(); else $('video').play().catch(() => {});
   if (!connected() && key) { relay?.listen?.(); backoff = 3000; hello(); } });
 if (key || location.hash.startsWith('#c1.')) $('msg').textContent = 'Turn on Personal Hotspot, then open the camera. It will look for your iPad.';
+$('homeBtn').hidden = onHome; $('homeBtn').onclick = () => $('addHome').showModal(); $('homeClose').onclick = () => $('addHome').close();

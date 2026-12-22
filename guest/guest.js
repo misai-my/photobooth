@@ -134,7 +134,7 @@ let shots = [], run = 0, photo = null, audio;
 function beep(f, len = .12) { if (!cfg.sound || !audio) return; const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime; o.frequency.value = f; g.gain.setValueAtTime(.2, t); g.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + len); }
 const replay = (el, c) => { el.classList.remove(c); void el.offsetWidth; el.classList.add(c); };
 async function shoot(todo) {
-  const me = ++run; $('toast').hidden = true; document.body.classList.toggle('lit', flashOn()); go('shoot'); sync();
+  const me = ++run; $('toast').hidden = true; document.body.classList.toggle('lit', flashOn()); document.body.classList.toggle('lookup', cfg.source === 'phone'); go('shoot'); sync();
   for (const i of todo) {
     shotNow = i; fit(); $('filling').replaceChildren(compose(cur, shots, null, 1000));
     for (let ok = false; !ok;) {
@@ -257,6 +257,14 @@ $('settings').addEventListener('close', push);
 $('preview').onclick = () => { $('peekFrame').src = 'get.html?' + Date.now() + '#preview'; $('peek').showModal(); };
 $('lens').onchange = () => tell({ t: 'lens', id: $('lens').value }); $('torch').onchange = () => tell({ t: 'torch', on: $('torch').checked });
 $('screenFlash').onchange = () => { cfg.flash = $('screenFlash').checked; keep(); };
+const onHome = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+$('homeBtn').onclick = () => $('addHome').showModal();
+// full screen, where the browser offers it
+const root = document.documentElement, fullNow = () => !!(document.fullscreenElement || document.webkitFullscreenElement), canFull = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+const fullUI = () => { $('fullBtn').hidden = !canFull || fullNow(); $('leaveFull').hidden = !fullNow(); $('homeBtn').hidden = onHome || fullNow(); setTimeout(fit, 300); };
+$('fullBtn').onclick = async () => { try { await (root.requestFullscreen ? root.requestFullscreen({ navigationUI: 'hide' }) : root.webkitRequestFullscreen()); } catch { toast('Full screen did not open here. Open the booth from its Home Screen icon instead.'); } };
+$('leaveFull').onclick = () => { $('settings').close(); (document.exitFullscreen || document.webkitExitFullscreen).call(document); };
+for (const e of ['fullscreenchange', 'webkitfullscreenchange']) document.addEventListener(e, fullUI); fullUI();
 const openStaff = () => { $('screenFlash').checked = flashOn(); onlineUI(); $('settings').showModal(); };
 let holdT; const letGo = () => { clearTimeout(holdT); $('staff').classList.remove('holding'); };
 $('staff').addEventListener('pointerdown', () => { $('staff').classList.add('holding'); holdT = setTimeout(() => { letGo(); openStaff(); }, 1500); });

@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#8f190c"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="guest.css"><title>Guest Booth</title><meta name="apple-mobile-web-app-title" content="Guest Booth"><link rel="manifest" href="guest.webmanifest"></head>
 <body data-screen="home">
-<header id="bar"><h1 id="homeTitle">Photobooth</h1><button id="staff" aria-label="Staff settings, press and hold"><span>Hold for staff</span></button></header>
+<header id="bar"><h1 id="homeTitle">Photobooth</h1><button id="homeBtn" hidden>Add to Home Screen</button><button id="fullBtn" hidden>Full screen</button><button id="staff" aria-label="Staff settings, press and hold"><span>Hold for staff</span></button></header>
 <main id="stage">
   <div id="cam" hidden><video id="video" autoplay muted playsinline></video><div id="count" aria-live="assertive"></div><p id="shotno"></p></div>
   <section id="nocam"><h2 id="nocamTitle">Connect your iPhone</h2><p id="why"></p>
@@ -12,6 +12,7 @@
 </main>
 <footer><button id="start" class="big" disabled>Tap to start</button><button id="cancel">Stop</button></footer>
 <div id="flash"></div>
+<div id="look" aria-hidden="true"><svg viewBox="0 0 100 110" width="100" height="110"><path d="M50 6 92 52H66v52H34V52H8z" fill="#ffc94a" stroke="#231512" stroke-width="5" stroke-linejoin="round"/></svg><b>Look at the camera</b></div>
 <div id="toast" role="alert" hidden></div>
 <dialog id="pair"><h2>Connect your iPhone</h2><ol><li>Turn on Personal Hotspot on the iPhone and join it from this iPad.</li><li>On the iPhone, open Booth Camera and point it at this code.</li></ol>
   <div id="qr" class="qr"></div><p id="pairMsg" role="status"></p>
@@ -35,8 +36,9 @@
   <fieldset id="onlineSet" hidden><legend>Online photos and leads</legend>
     <label>Event name<input id="event" maxlength="80" autocomplete="off"></label><label>Your business name<input id="host" maxlength="80" autocomplete="off"></label><label>Short line under your name<input id="tagline" maxlength="100" autocomplete="off" placeholder="Handheld photobooth for parties and events"></label><label>Mobile number for bookings<input id="phone" type="tel" maxlength="30" autocomplete="off"></label><label>Email for bookings<input id="email" type="email" maxlength="100" autocomplete="off"></label><label>Facebook page or website link<input id="link" type="url" inputmode="url" maxlength="200" autocomplete="off"></label><p>Everything here is public. Leave a box empty to keep it off the page.</p>
     <p id="onlineMsg"></p><div class="row"><button id="onlineOn">Turn on</button><button id="preview">Preview guest page</button><button id="leads" hidden>Get leads list</button><button id="copyKey" hidden>Copy booth key</button></div></fieldset>
-  <div class="row"><button id="repair">Connect iPhone</button><button id="usePad">Use this iPad's camera</button><button id="help2">Setup guide</button><button class="close">Done</button></div></dialog>
+  <div class="row"><button id="repair">Connect iPhone</button><button id="usePad">Use this iPad's camera</button><button id="help2">Setup guide</button><button id="leaveFull" hidden>Leave full screen</button><button class="close">Done</button></div></dialog>
 <dialog id="peek"><iframe id="peekFrame" title="Guest page preview"></iframe><div class="row"><button class="close">Close preview</button></div></dialog>
+<dialog id="addHome"><h2>Add to Home Screen</h2><ol><li>Open this page in <b>Safari</b>.</li><li>Tap Share <svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg> at the top of Safari. If you don't see it, tap the <b>•••</b> button first.</li><li>Scroll down the list and tap <b>Add to Home Screen</b>, then <b>Add</b>.</li><li>From now on, open <b>Guest Booth</b> from its new icon.</li></ol><p>The new icon starts fresh, so connect the iPhone, add your design and turn on online photos there. It also hides Safari's bars, so the booth fills the screen.</p><div class="row"><button class="close">Got it</button></div></dialog>
 <dialog id="help"><h2>Hotspot setup</h2><ol>
   <li>On the iPhone, open Settings, Personal Hotspot. Turn on <b>Allow Others to Join</b> and <b>Maximize Compatibility</b>, and stay on that screen until everything has joined.</li>
   <li>Join the hotspot from this iPad, then from the printer.</li>
