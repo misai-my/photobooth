@@ -1,5 +1,5 @@
 // Keeps the guest version on the iPad so it opens with no signal. Separate from the other version's storage.
-const V = 'guestbooth-6', FILES = ['./', 'index.html', 'get.html', 'style.css', 'guest.css', 'config.js', 'link.js', 'design.js', 'store.js', 'guest.js', 'qrcode.js', 'jsqr.js', 'font.woff2',
+const V = 'guestbooth-7', FILES = ['./', 'index.html', 'get.html', 'style.css', 'guest.css', 'config.js', 'link.js', 'design.js', 'store.js', 'guest.js', 'qrcode.js', 'jsqr.js', 'font.woff2',
   'icon-180.png', 'icon-192.png', 'icon-512.png', 'guest.webmanifest', 'designs/classic-strip.png', 'designs/two-strips.png', 'designs/postcard.png'];
 addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => skipWaiting())));
 addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('guestbooth-') && x !== V).map(x => caches.delete(x)))).then(() => clients.claim())));

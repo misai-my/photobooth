@@ -33,6 +33,13 @@ async function readDesign(name, data) {
   }
   // A see-through margin around the artwork is background, unless it is the only opening.
   if (slots.some(s => !s.stray)) slots = slots.filter(s => !s.stray);
+  // Green slivers cut off by stickers on top still belong to the photo spot around them.
+  const mine = new Uint8Array(cw * ch); for (const s of slots) for (const c of s.cells) mine[c] = 1;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = (y * W + x) * 4; if (d[i + 1] < 196 && d[i + 3] > 39 || !isHole(d, i)) continue;
+    const cx = Math.min(cw - 1, Math.floor(x / step)), cy = Math.min(ch - 1, Math.floor(y / step)), c = cy * cw + cx; if (mine[c]) continue;
+    const s = slots.find(s => cx >= s.x0 - 1 && cx <= s.x1 + 1 && cy >= s.y0 - 1 && cy <= s.y1 + 1); if (s) { mine[c] = 1; s.cells.push(c); }
+  }
   slots = slots.map(s => {
     const mask = canvas(cw, ch), mg = mask.getContext('2d');
     for (const c of s.cells) mg.fillRect(c % cw - 2, ((c / cw) | 0) - 2, 5, 5);
