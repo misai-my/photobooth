@@ -9,9 +9,9 @@
 </main>
 <aside>
   <section class="home">
-    <header><h1>Pick a design</h1><button id="settingsBtn" class="quiet">Settings</button></header>
+    <header><h1 id="homeTitle">Pick a design</h1><button id="settingsBtn" class="quiet">Settings</button></header>
     <button id="status" class="status" hidden></button>
-    <div id="designs" role="radiogroup" aria-label="Designs"></div>
+    <div id="designs" role="radiogroup" aria-label="Designs"></div><div id="locked" hidden></div>
     <label id="twinRow" class="check" hidden><input type="checkbox" id="twin"> Same photos on both halves</label>
     <div class="row"><button id="add">Add from Canva</button><button id="galleryBtn">Photos</button></div>
     <input type="file" id="file" accept="image/png,image/jpeg,image/webp" multiple hidden>
@@ -37,9 +37,11 @@
 <dialog id="gallery"><header><h2>Photos on this iPad</h2><button class="close quiet">Close</button></header><p id="galMsg"></p><button id="saveNew">Save new photos</button><div id="grid"></div></dialog>
 <dialog id="one"><div id="oneImg"></div><div class="row"><button id="oneShare">Share or print</button><button id="oneSend" hidden>Show guest QR code</button><button id="oneDel">Delete</button><button class="close">Close</button></div></dialog>
 <dialog id="settings"><h2>Settings</h2>
+  <label>Event design<select id="lock"></select></label><p id="lockMsg"></p>
   <label>Countdown before each photo<select id="secs"><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option></select></label>
   <label id="lensRow" hidden>iPhone lens<select id="lens"></select></label>
   <label id="torchRow" class="check" hidden><input type="checkbox" id="torch"> iPhone light on</label>
+  <label class="check"><input type="checkbox" id="screenFlash"> Use this iPad's screen as a flash</label>
   <label class="check"><input type="checkbox" id="mirror"> Mirror the live view</label>
   <label class="check"><input type="checkbox" id="sound"> Countdown sounds</label>
   <fieldset id="onlineSet" hidden><legend>Online photos and leads</legend>

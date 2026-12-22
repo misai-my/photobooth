@@ -37,3 +37,7 @@ fieldset{border:1.5px solid var(--line);border-radius:10px;padding:14px}legend{f
 @media (max-height:520px){aside>section{overflow-y:auto;gap:8px}#designs{flex:none;display:flex;overflow-x:auto}.card{flex:0 0 120px}.big{min-height:56px}}
 @media (prefers-reduced-motion:reduce){#count.pop,#flash.go{animation:none}}
 #peek{width:min(440px,94vw)}#peekFrame{display:block;width:100%;height:72vh;border:0;border-radius:8px}fieldset>p{font-size:15px;color:var(--soft)}
+#locked{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr);place-items:center}#locked canvas{max-width:100%;max-height:100%;box-shadow:0 4px 20px #0003}#homeTitle{overflow-wrap:anywhere;min-width:0}#lockMsg{font-size:15px;color:var(--soft);margin:-6px 0 14px}
+/* with the screen flash on, everything around the live view is white during the countdown */
+.lit[data-screen=shoot],.lit[data-screen=shoot] aside{background:#fff}.lit[data-screen=shoot] #filling canvas{box-shadow:none}
+#toast{pointer-events:none}@media (orientation:portrait){#toast{bottom:auto;top:calc(20px + env(safe-area-inset-top))}}

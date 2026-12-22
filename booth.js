@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id), wait = ms => new Promise(r => setTimeout(r, ms));
-const cfg = { secs: '3', mirror: true, sound: true, design: '', twins: {}, room: '', source: 'phone', event: '', host: '', key: '', auto: true, tagline: '', phone: '', email: '', link: '', cardSent: '', ...JSON.parse(localStorage.booth || '{}') };
+const cfg = { secs: '3', mirror: true, sound: true, design: '', twins: {}, room: '', source: 'phone', event: '', host: '', key: '', auto: true, tagline: '', phone: '', email: '', link: '', cardSent: '', lock: '', flash: null, ...JSON.parse(localStorage.booth || '{}') };
 const keep = () => localStorage.booth = JSON.stringify(cfg);
 const scr = () => document.body.dataset.screen, go = s => { document.body.dataset.screen = s; fit(); };
 let tt; function toast(m) { $('toast').textContent = m; $('toast').hidden = false; clearTimeout(tt); tt = setTimeout(() => $('toast').hidden = true, 7000); }
@@ -36,9 +36,10 @@ async function onMsg(e) {
   if (typeof e.data !== 'string') { if (!waiting?.size) return; waiting.parts.push(e.data); waiting.got += e.data.byteLength; if (waiting.got >= waiting.size) { const w = waiting; waiting = null; w.ok(new Blob(w.parts, { type: 'image/jpeg' })); } return; }
   const m = JSON.parse(e.data);
   if (m.t === 'sdp') { await pc.setRemoteDescription(m.d); await pc.setLocalDescription(await pc.createAnswer()); tell({ t: 'sdp', d: pc.localDescription }); }
-  if (m.t === 'photo' && waiting?.n === m.n) Object.assign(waiting, { size: m.size, parts: [], got: 0 });
+  if (m.t === 'photo' && waiting?.n === m.n) { Object.assign(waiting, { size: m.size, parts: [], got: 0 }); $('flash').classList.remove('hold'); }
   if (m.t === 'info') { $('torchRow').hidden = !m.torch; $('lensRow').hidden = m.cams.length < 2; $('lens').replaceChildren(...m.cams.map(([id, n]) => new Option(n, id))); $('lens').value = m.lens; }
 }
+const flashOn = () => cfg.flash ?? cfg.source === 'pad'; // until chosen, only the iPad's own camera uses it
 let shotId = 0;
 async function phonePhoto() {
   const n = ++shotId, blob = await new Promise((ok, no) => { waiting = { n, ok }; tell({ t: 'shoot', n }); const t0 = Date.now(), iv = setInterval(() => { if (waiting?.n !== n) return clearInterval(iv); if (!linked() || Date.now() - t0 > 20000) { clearInterval(iv); waiting = null; no(new Error('phone')); } }, 300); });
@@ -80,7 +81,7 @@ function sync() {
   $('video').classList.toggle('mirror', cfg.mirror);
   if (on !== was) { was = on; fit(); }
 }
-$('status').onclick = () => $('settings').showModal();
+$('status').onclick = () => $('settingsBtn').click();
 let lost = true;
 setInterval(() => { tell({ t: 'ping' }); const l = linked(); if (!l && !lost && cfg.source === 'phone') { waiting = null; relay?.send({ t: 'here' }); } lost = !l; sync(); }, 2000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) return; if (cfg.source === 'pad') { const t = padStream?.getVideoTracks()[0]; if (!t || t.readyState !== 'live' || t.muted) usePad(); } else { $('video').play().catch(() => {}); if (!linked() && relay) { relay.listen(); relay.send({ t: 'here' }); } } });
@@ -99,13 +100,18 @@ async function loadDesigns() {
     for (const n of ['postcard', 'two-strips', 'classic-strip']) try { const data = await (await fetch(`designs/${n}.png`)).arrayBuffer(), d = await readDesign(n, data); await store.put('designs', { id: n, name: n.replace('-', ' '), data, thumb: thumbOf(d), shots: d.shots, time: Date.now() }); } catch (e) { console.error(e); }
     localStorage.seeded = 1; list = await store.all('designs');
   }
-  list.sort((a, b) => b.time - a.time); await pick(list.find(d => d.id === cfg.design) || list[0]);
+  list.sort((a, b) => b.time - a.time); if (cfg.lock && !list.some(d => d.id === cfg.lock)) { cfg.lock = ''; keep(); }
+  await pick(list.find(d => d.id === (cfg.lock || cfg.design)) || list[0]);
 }
 async function pick(row) {
   cur = null; if (row) { cur = await readDesign(row.name, row.data); cur.id = row.id; if (cur.canTwin && row.id in cfg.twins) setTwin(cur, cfg.twins[row.id]); cfg.design = row.id; keep(); }
-  shotNow = 0; $('twinRow').hidden = !cur?.canTwin; $('twin').checked = !!cur?.twin; drawDesigns(); fit(); sync();
+  shotNow = 0; $('twinRow').hidden = !cur?.canTwin || !!cfg.lock; $('twin').checked = !!cur?.twin; drawDesigns(); fit(); sync();
 }
 function drawDesigns() {
+  const on = !!cfg.lock && !!cur; // one design for the whole event: show it, hide the picker
+  $('homeTitle').textContent = on ? cfg.event || 'Ready when you are' : 'Pick a design';
+  $('designs').hidden = $('add').hidden = on; $('locked').hidden = !on; $('locked').replaceChildren(...(on ? [compose(cur, [], null, 1000)] : []));
+  if (on) return;
   $('designs').replaceChildren(...list.map(d => {
     const card = document.createElement('div'), b = document.createElement('button'), p = document.createElement('p'), n = document.createElement('span'), x = document.createElement('button'), i = new Image();
     card.className = 'card'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', d.id === cur?.id); b.setAttribute('aria-label', d.name); i.src = d.thumb; i.alt = ''; b.append(i); b.onclick = () => pick(d);
@@ -131,7 +137,7 @@ let shots = [], filter = 'Original', run = 0, photo = null, audio;
 function beep(f, len = .12) { if (!cfg.sound || !audio) return; const o = audio.createOscillator(), g = audio.createGain(), t = audio.currentTime; o.frequency.value = f; g.gain.setValueAtTime(.2, t); g.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(g).connect(audio.destination); o.start(t); o.stop(t + len); }
 const replay = (el, c) => { el.classList.remove(c); void el.offsetWidth; el.classList.add(c); };
 async function shoot(todo) {
-  const me = ++run; $('toast').hidden = true; go('shoot'); sync();
+  const me = ++run; $('toast').hidden = true; document.body.classList.toggle('lit', flashOn()); go('shoot'); sync();
   for (const i of todo) {
     shotNow = i; fit(); $('filling').replaceChildren(compose(cur, shots, null, 1000));
     for (let ok = false; !ok;) {
@@ -140,10 +146,12 @@ async function shoot(todo) {
       for (let n = +cfg.secs; n > 0; n--) { $('count').textContent = n; replay($('count'), 'pop'); beep(n === 1 ? 880 : 620); await wait(1000); if (me !== run) return; }
       $('count').textContent = '';
       try {
-        if (cfg.source === 'pad') { $('flash').classList.add('hold'); await wait(350); const v = $('video'), c = canvas(v.videoWidth, v.videoHeight); c.getContext('2d').drawImage(v, 0, 0); shots[i] = c; $('flash').classList.remove('hold'); }
-        else { const p = phonePhoto(); replay($('flash'), 'go'); beep(1400, .08); $('shotno').textContent = 'Getting the photo…'; const c = await p; if (me !== run) return; shots[i] = c; }
+        // the white screen comes on first, so the camera has time to adjust to the light
+        if (flashOn()) { $('flash').classList.add('hold'); await wait(700); if (me !== run) return; }
+        if (cfg.source === 'pad') { const v = $('video'), c = canvas(v.videoWidth, v.videoHeight); c.getContext('2d').drawImage(v, 0, 0); shots[i] = c; $('flash').classList.remove('hold'); }
+        else { const p = phonePhoto(); if (!flashOn()) replay($('flash'), 'go'); beep(1400, .08); $('shotno').textContent = 'Getting the photo…'; const c = await p; if (me !== run) return; shots[i] = c; }
         ok = true;
-      } catch { if (me !== run) return; toast('That photo did not arrive. Taking it again.'); }
+      } catch { $('flash').classList.remove('hold'); if (me !== run) return; toast('That photo did not arrive. Taking it again.'); }
     }
     $('shotno').textContent = ''; $('filling').replaceChildren(compose(cur, shots, null, 1000)); await wait(700); if (me !== run) return;
   }
@@ -203,7 +211,7 @@ const api = (a, opt = {}, q = '') => fetch(`${BOOTH_API}?a=${a}${q}`, { method: 
 let guestId = '', pushing = false;
 let queued = null;
 async function sendGuest(id, blob) {
-  if (!cfg.key) { queued = [id, blob]; onlineUI(); $('onlineMsg').textContent = 'Fill in your business name, then tap Turn on. The QR code for this photo shows right after.'; $('settings').showModal(); $('onlineSet').scrollIntoView({ block: 'center' }); return; }
+  if (!cfg.key) { queued = [id, blob]; onlineUI(); lockUI(); $('lock').disabled = true; $('onlineMsg').textContent = 'Fill in your business name, then tap Turn on. The QR code for this photo shows right after.'; $('settings').showModal(); $('onlineSet').scrollIntoView({ block: 'center' }); return; }
   guestId = id; drawQR($('guestQr'), `${new URL('get.html', location.href.split('#')[0])}#${id}`); $('guestMsg').textContent = 'Uploading…'; $('guest').showModal(); upload(id, blob);
 }
 async function upload(id, blob) { // also called when a sent photo is retaken or its look changes, so the guest gets the latest one
@@ -247,6 +255,12 @@ let csv; $('leads').onclick = async () => {
 };
 
 /* settings */
+function lockUI() {
+  $('lock').replaceChildren(new Option('Choose before each photo', ''), ...list.map(d => new Option(`${d.name.replace(/\.(png|jpe?g|webp)$/i, '')} (${d.shots} photo${d.shots > 1 ? 's' : ''})`, d.id)));
+  $('lock').value = cfg.lock; $('lockMsg').textContent = cfg.lock ? 'Every guest gets this design. The other designs are hidden.' : 'Pick one to use it for every guest at the event.';
+}
+$('lock').onchange = async () => { cfg.lock = $('lock').value; keep(); lockUI(); await pick(list.find(d => d.id === (cfg.lock || cfg.design)) || list[0]); };
+$('settings').addEventListener('close', () => { if (cfg.lock) drawDesigns(); });
 $('settings').addEventListener('close', () => queued = null);
 $('secs').value = cfg.secs; $('secs').onchange = () => { cfg.secs = $('secs').value; keep(); };
 for (const k of ['mirror', 'sound', 'auto']) { $(k).checked = cfg[k]; $(k).onchange = () => { cfg[k] = $(k).checked; keep(); sync(); }; }
@@ -255,6 +269,7 @@ $('link').onchange = () => { if (cfg.link && !/^https?:\/\//i.test(cfg.link)) { 
 $('settings').addEventListener('close', push);
 $('preview').onclick = () => { $('peekFrame').src = 'get.html?' + Date.now() + '#preview'; $('peek').showModal(); };
 $('lens').onchange = () => tell({ t: 'lens', id: $('lens').value }); $('torch').onchange = () => tell({ t: 'torch', on: $('torch').checked });
-$('settingsBtn').onclick = () => { onlineUI(); $('settings').showModal(); }; $('help2').onclick = () => $('help').showModal();
+$('screenFlash').onchange = () => { cfg.flash = $('screenFlash').checked; keep(); };
+$('settingsBtn').onclick = () => { $('screenFlash').checked = flashOn(); onlineUI(); lockUI(); $('lock').disabled = scr() !== 'home'; $('settings').showModal(); }; $('help2').onclick = () => $('help').showModal();
 document.fonts.load('600 20px Bricolage').catch(() => {}).then(loadDesigns).catch(e => { console.error(e); toast('Designs could not be loaded. Close the app and open it again.'); });
 if (cfg.source === 'pad') usePad(); else if (cfg.room) { joinRelay(); relay.send({ t: 'here' }); } sync(); push();
