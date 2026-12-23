@@ -67,3 +67,16 @@ function section(ps, current) {
   return s;
 }
 $('galleryBtn').onclick = async () => { await gallery(); $('gallery').showModal(); };
+
+/* how many guest photos still have to go online */
+const countUploads = async () => { const d = await DB; return new Promise((ok, no) => { const q = d.transaction('uploads').objectStore('uploads').count(); q.onsuccess = () => ok(q.result); q.onerror = () => no(q.error); }); };
+async function uploadsUI() {
+  const on = !!cfg.key && !!BOOTH_API; let n = 0; if (on) try { n = await countUploads() || (preparing ? 1 : 0); } catch { return; }
+  const off = navigator.onLine === false || upState === 'wait', t = !n ? 'Every photo with a QR code is online. You can close the booth.'
+    : upState === 'key' ? `${plural(n)} can't upload. The booth key was not accepted, so check it in the settings.`
+    : off ? `${plural(n)} waiting to upload. No connection right now. They'll go up when this iPad has internet and the booth is open.` : `${plural(n)} waiting to upload. Keep the booth open.`;
+  document.querySelectorAll('.upl').forEach(e => { e.hidden = !on; if (e.textContent !== t) e.textContent = t; e.className = 'upl' + (n ? upState === 'key' ? ' key' : ' wait' : ''); });
+}
+setInterval(() => { if ($('settings').open || $('gallery').open) uploadsUI(); }, 1000);
+for (const i of ['settings', 'gallery']) new MutationObserver(() => { if ($(i).open) uploadsUI(); }).observe($(i), { attributes: true, attributeFilter: ['open'] });
+uploadsUI();

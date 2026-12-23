@@ -60,3 +60,4 @@ aside .ev{border-bottom:2px solid #ecd9bd;padding-bottom:14px;color:#a81f10}asid
 
 .evt{border-top:1px solid #0002;padding-top:16px;margin-top:16px}.evt h3{font-size:20px;line-height:1.2;margin-bottom:4px;overflow-wrap:anywhere}.evt .row{margin-top:8px;flex-wrap:wrap}
 .pack.ready,#sureYes{background:#d5301c;color:#fff;border-color:#d5301c}.delAll{color:#b3200e}#sureWarn{font-weight:700;color:#b3200e}
+.upl{padding:10px 14px;border-radius:10px;font-weight:600;background:#dff0e2;color:#14532d}.upl.wait{background:#ffedc2;color:#5a3a00}.upl.key{background:#fbdcd6;color:#8f190c}

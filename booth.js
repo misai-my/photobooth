@@ -206,17 +206,19 @@ $('oneDel').onclick = async () => { if ($('oneDel').textContent === 'Delete') { 
 /* online photos: only photos you choose to send are uploaded, and they wait here if there is no signal */
 const api = (a, opt = {}, q = '') => fetch(`${BOOTH_API}?a=${a}${q}`, { method: 'POST', ...opt, headers: { 'x-booth-key': cfg.key, ...opt.headers } });
 let guestId = '', pushing = false;
-let queued = null;
+let queued = null, preparing = 0, upState = ''; // upState: '' fine, 'wait' no connection, 'key' booth key refused
 async function sendGuest(id, blob) {
   if (!cfg.key) { queued = [id, blob]; onlineUI(); lockUI(); $('lock').disabled = true; $('onlineMsg').textContent = 'Fill in your business name, then tap Turn on. The QR code for this photo shows right after.'; $('settings').showModal(); $('onlineSet').scrollIntoView({ block: 'center' }); return; }
   guestId = id; drawQR($('guestQr'), `${new URL('get.html', location.href.split('#')[0])}#${id}`); $('guestMsg').textContent = 'Uploading…'; $('guest').showModal(); upload(id, blob);
 }
 async function upload(id, blob) { // also called when a sent photo is retaken or its look changes, so the guest gets the latest one
   sent.add(id);
+  preparing++;
   try {
     const b = await createImageBitmap(blob), k = Math.min(1, 1800 / Math.max(b.width, b.height)), c = canvas(Math.round(b.width * k), Math.round(b.height * k)); c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); b.close();
     await store.put('uploads', { id, data: await (await jpg(c, .86)).arrayBuffer(), event: cfg.event, host: cfg.host, time: Date.now() }); push();
   } catch (e) { console.error(e); $('guestMsg').textContent = 'This photo could not be prepared. Try sending it again.'; }
+  preparing--;
 }
 async function push() {
   if (pushing || !cfg.key || !BOOTH_API) return; pushing = true;
@@ -225,10 +227,10 @@ async function push() {
     if (card !== cfg.cardSent) { const r = await api('card', { body: card }); if (r.ok) { cfg.cardSent = card; keep(); } }
     for (const u of (await store.all('uploads')).sort((a, b) => a.time - b.time)) {
     const r = await api('upload', { body: u.data, headers: { 'content-type': 'image/jpeg' }, signal: AbortSignal.timeout?.(60000) }, `&id=${u.id}&event=${encodeURIComponent(u.event)}&host=${encodeURIComponent(u.host)}`);
-    if (r.status === 401) { if (u.id === guestId) $('guestMsg').textContent = 'The online service did not accept this booth. Check the booth key in Settings.'; break; }
-    if (!r.ok) throw new Error(r.status); const now = await store.get('uploads', u.id); if (now?.time === u.time) await store.del('uploads', u.id);
+    if (r.status === 401) { upState = 'key'; if (u.id === guestId) $('guestMsg').textContent = 'The online service did not accept this booth. Check the booth key in Settings.'; break; }
+    if (!r.ok) throw new Error(r.status); const now = await store.get('uploads', u.id); if (now?.time === u.time) await store.del('uploads', u.id); upState = '';
     if (u.id === guestId) $('guestMsg').textContent = 'Ready. Scan it with your phone camera.';
-  } } catch { if ($('guest').open) $('guestMsg').textContent = 'Weak signal. You can still scan it now. The photo appears once the upload finishes.'; }
+  } } catch { upState = 'wait'; if ($('guest').open) $('guestMsg').textContent = 'Weak signal. You can still scan it now. The photo appears once the upload finishes.'; }
   pushing = false;
 }
 setInterval(push, 20000); addEventListener('online', push);

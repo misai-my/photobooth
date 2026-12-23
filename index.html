@@ -35,10 +35,10 @@
   <div id="scanBox" hidden><video id="scanVideo" autoplay muted playsinline></video></div>
   <div class="row"><button id="scanBtn">No internet? Scan the iPhone's code</button><button id="pairClose">Close</button></div></dialog>
 <dialog id="guest"><h2>Scan to get your photo</h2><div id="guestQr" class="qr"></div><p id="guestMsg" role="status"></p><div class="row"><button class="close">Done</button></div></dialog>
-<dialog id="gallery"><header><h2>Photos on this iPad</h2><button class="close quiet">Close</button></header><p id="galMsg"></p><div id="events"></div></dialog>
+<dialog id="gallery"><header><h2>Photos on this iPad</h2><button class="close quiet">Close</button></header><p class="upl" role="status" hidden></p><p id="galMsg"></p><div id="events"></div></dialog>
 <dialog id="sure"><h2 id="sureTitle"></h2><p id="sureWarn"></p><p id="sureMsg"></p><p>Guests can still get their photo with their QR code until the online copy is deleted after 30 days.</p><div class="row"><button class="close">Keep them</button><button id="sureYes"></button></div></dialog>
 <dialog id="one"><div id="oneImg"></div><div class="row"><button id="oneShare">Share or print</button><button id="oneSend" hidden>Show guest QR code</button><button id="oneDel">Delete</button><button class="close">Close</button></div></dialog>
-<dialog id="settings"><h2>Settings</h2>
+<dialog id="settings"><h2>Settings</h2><p class="upl" role="status" hidden></p>
   <label>Event design<select id="lock"></select></label><p id="lockMsg"></p>
   <label>Countdown before each photo<select id="secs"><option value="3">3 seconds</option><option value="5">5 seconds</option><option value="10">10 seconds</option></select></label>
   <label id="lensRow" hidden>iPhone lens<select id="lens"></select></label>
